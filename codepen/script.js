@@ -1,0 +1,273 @@
+/* Bopomofo CAPTCHA 2.0 — deterministic stimulus specification. */
+(function(root,factory){ const api=factory(); if(typeof module==='object'&&module.exports) module.exports=api; else root.BopoEngine=api; })(typeof globalThis!=='undefined'?globalThis:this,function(){
+'use strict';
+const ALPHABETS=Object.freeze({bopomofo:'ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄧㄨㄩㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦ',latin:'ABCDEFGHIJKLMNOPQRSTUVWXYZ'});
+const LEVELS=Object.freeze([0,33,66,100]);
+function hash(s){let h=2166136261;for(const c of String(s)){h^=c.codePointAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function rng(seed){let a=typeof seed==='number'?seed>>>0:hash(seed);return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
+function normalize(s){return String(s??'').normalize('NFKC').replace(/[\s\u200B\uFEFF]/gu,'').toUpperCase();}
+function distance(a,b){a=Array.from(normalize(a));b=Array.from(normalize(b));let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(q[j-1]+1,p[j]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q;}return p[b.length];}
+function score(answer,guess){const a=normalize(answer),g=normalize(guess),d=distance(a,g);return {exact:a===g,editDistance:d,cer:a.length?d/Array.from(a).length:null};}
+function createChallenge({seed='KUEI-001',script='bopomofo',intensity=100,length=4}={}){if(!Object.hasOwn(ALPHABETS,script))throw new Error('Unknown script');if(!Number.isInteger(length)||length<3||length>8)throw new Error('Length must be 3–8');if(!Number.isInteger(intensity)||intensity<0||intensity>100)throw new Error('Intensity must be 0–100');seed=String(seed).trim();if(!seed||seed.length>80)throw new Error('Seed must contain 1–80 characters');const r=rng(seed+'|symbols');const alphabet=Array.from(ALPHABETS[script]);const answer=Array.from({length},()=>alphabet[Math.floor(r()*alphabet.length)]).join('');return {version:'2.0.1',id:`${script}-${intensity}-${length}-${hash(seed).toString(16).padStart(8,'0')}`,seed,script,intensity,length,answer};}
+function makeProtocol(seed='KUEI-PILOT-01',repeats=3){if(!Number.isInteger(repeats)||repeats<1||repeats>10)throw new Error('Repeats must be 1–10');const out=[];for(let i=1;i<=repeats;i++)for(const intensity of LEVELS)for(const script of ['bopomofo','latin'])out.push(createChallenge({seed:`${seed}/${i}/${intensity}`,script,intensity,length:4}));const random=rng(seed+'|order');for(let i=out.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;}
+function summarize(rows){const groups={};for(const row of rows){const key=row.script+' / '+row.intensity;const g=groups[key]??={script:row.script,intensity:row.intensity,humanN:0,humanExact:0,modelN:0,modelExact:0,pairedN:0,pairedHumanExact:0,pairedModelExact:0};if(typeof row.humanExact==='boolean'){g.humanN++;g.humanExact+=Number(row.humanExact);}if(typeof row.modelExact==='boolean'){g.modelN++;g.modelExact+=Number(row.modelExact);}if(typeof row.humanExact==='boolean'&&typeof row.modelExact==='boolean'){g.pairedN++;g.pairedHumanExact+=Number(row.humanExact);g.pairedModelExact+=Number(row.modelExact);}}return Object.values(groups).map(g=>({...g,humanRate:g.humanN?g.humanExact/g.humanN:null,modelRate:g.modelN?g.modelExact/g.modelN:null,pairedGap:g.pairedN?(g.pairedHumanExact-g.pairedModelExact)/g.pairedN:null})).sort((a,b)=>a.script.localeCompare(b.script)||a.intensity-b.intensity);}
+function csv(rows,headers){return [headers.join(','),...rows.map(row=>headers.map(k=>{let s=String(row[k]??'');if(/^[\s]*[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}).join(','))].join('\r\n');}
+return {ALPHABETS,LEVELS,hash,rng,normalize,distance,score,createChallenge,makeProtocol,summarize,csv};
+});
+
+/* Derived from the supplied CodePen JavaScript, preserving its five rendering stages. */
+function render(captchaCanvas,spec){
+ const E=window.BopoEngine,d=spec.intensity/100;
+ captchaCanvas.width=300;captchaCanvas.height=100;
+ const ctx=captchaCanvas.getContext('2d',{willReadFrequently:true});let random;
+function drawCaptcha() {
+    random = E.rng(spec.seed + "|background");
+    // 清空 Canvas 並設置初始背景 (可以考慮透明，讓干擾元素更突出)
+    ctx.clearRect(0, 0, captchaCanvas.width, captchaCanvas.height);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, captchaCanvas.width, captchaCanvas.height);
+    // ctx.fillStyle = 'rgba(255, 255, 255, 0.9)'; // 如果 Canvas 容器的背景色是透明的，這裡可以補一個半透明白色
+    // ctx.fillRect(0, 0, captchaCanvas.width, captchaCanvas.height);
+
+
+    // 步驟 1: 繪製更多的背景干擾線和點 (在文字下方)
+    drawBackgroundNoise();
+
+    const captcha = spec.answer;
+    random = E.rng(spec.seed + "|glyphs");
+
+    // 步驟 2: 繪製注音符號 (帶有更強烈的變形)
+    for (let i = 0; i < captcha.length; i++) {
+        const char = captcha[i];
+
+        ctx.save(); // 儲存當前狀態
+
+        // 更大的隨機字體大小
+        const fontSize = 52 + (random() * 25 - 12) * d; // 從 40px 到 65px，範圍更大
+        // 隨機字重和顏色 (注音符號通常筆畫較少，顏色變化可增加難度)
+        ctx.font = `${random() > 0.5 ? 'bold' : 'normal'} ${fontSize}px "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", sans-serif`;
+        const hue=random()*360, sat=70+random()*20, light=30+random()*30;
+        ctx.fillStyle = `hsl(${hue}, ${sat*d}%, ${18+(light-18)*d}%)`; // 隨機顏色，飽和度和亮度有變化
+
+        // 隨機位置偏移 (偏移量更大，增加重疊)
+        const x = (i + 0.5) * (captchaCanvas.width / captcha.length) + (random() - 0.5) * 40 * d; // 偏移範圍增加到 +/- 20px
+        const y = captchaCanvas.height / 2 + (random() - 0.5) * 30 * d; // 垂直偏移範圍增加到 +/- 15px
+
+        ctx.translate(x, y); // 移動到字符位置
+
+        // 更誇張的隨機旋轉
+        ctx.rotate((random() - 0.5) * 1.5 * d); // 旋轉範圍 (-0.75 到 0.75 弧度，約 +/- 43 度)
+
+        // 更大的隨機扭曲 (Shear/Skew)
+        const shearX = (random() - 0.5) * 0.4 * d; // +/- 0.2
+        const shearY = (random() - 0.5) * 0.4 * d; // +/- 0.2
+        ctx.transform(1, shearY, shearX, 1, 0, 0); // 應用扭曲
+
+        // 隨機應用模糊 (字元級別)
+        const blurChance = random(), blurStrength = (0.5 + random() * 1.5) * d;
+        if (blurChance > 0.6 && d > 0) { // 0.5px 到 2px
+            ctx.filter = `blur(${blurStrength}px)`;
+        } else {
+            ctx.filter = 'none';
+        }
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(char, 0, 0); // 繪製字符
+        ctx.restore(); // 恢復之前儲存的狀態
+    }
+
+    // 步驟 3: 在文字上方繪製更多干擾 (隨機線、點、矩形)
+    random = E.rng(spec.seed + "|foreground");
+    drawForegroundNoise();
+
+
+    // 步驟 4: 像素級波浪扭曲效果 (更強)
+    random = E.rng(spec.seed + "|wave");
+    if (d > 0) applyPixelWaveDistortion();
+
+    // 步驟 5: 應用整體 Canvas 濾鏡 (在所有繪製完成後)
+    random = E.rng(spec.seed + "|filter");
+    if (d > 0) applyGlobalCanvasFilter();
+}
+
+// 繪製背景干擾 (在文字下方)
+function drawBackgroundNoise() {
+    // 更多、更複雜的直線
+    for (let i = 0; i < Math.round(20 * d); i++) {
+        ctx.beginPath();
+        ctx.moveTo(random() * captchaCanvas.width, random() * captchaCanvas.height);
+        ctx.lineTo(random() * captchaCanvas.width, random() * captchaCanvas.height);
+        // 顏色隨機，可能接近文字顏色
+        ctx.strokeStyle = `rgba(${Math.floor(random() * 150)}, ${Math.floor(random() * 150)}, ${Math.floor(random() * 150)}, ${0.1 + random() * 0.4})`;
+        ctx.lineWidth = 1 + random() * 3; // 更粗
+        ctx.stroke();
+    }
+
+    // 更多的貝茲曲線 (波浪線)
+    for (let i = 0; i < Math.round(6 * d); i++) {
+        ctx.beginPath();
+        ctx.moveTo(0, random() * captchaCanvas.height);
+        const cp1x = random() * captchaCanvas.width;
+        const cp1y = random() * captchaCanvas.height;
+        const cp2x = random() * captchaCanvas.width;
+        const cp2y = random() * captchaCanvas.height;
+        ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, captchaCanvas.width, random() * captchaCanvas.height);
+        ctx.strokeStyle = `rgba(${Math.floor(random() * 255)}, ${Math.floor(random() * 255)}, ${Math.floor(random() * 255)}, ${(0.2 + random() * 0.5)*d})`;
+        ctx.lineWidth = 1 + random() * 3;
+        ctx.stroke();
+    }
+
+    // 更多的圓點和矩形作為背景噪點
+    for (let i = 0; i < Math.round(150 * d); i++) {
+        ctx.beginPath();
+        if (random() < 0.5) { // 隨機圓點或矩形
+            ctx.arc(random() * captchaCanvas.width, random() * captchaCanvas.height, 1 + random() * 2, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${Math.floor(random() * 255)}, ${Math.floor(random() * 255)}, ${Math.floor(random() * 255)}, ${0.1 + random() * 0.4})`;
+            ctx.fill();
+        } else {
+            const rectX = random() * captchaCanvas.width;
+            const rectY = random() * captchaCanvas.height;
+            const rectW = 2 + random() * 8;
+            const rectH = 2 + random() * 8;
+            ctx.save();
+            ctx.translate(rectX, rectY);
+            ctx.rotate(random() * Math.PI / 2); // 0-90度旋轉
+            ctx.fillStyle = `rgba(${Math.floor(random() * 255)}, ${Math.floor(random() * 255)}, ${Math.floor(random() * 255)}, ${0.1 + random() * 0.4})`;
+            ctx.fillRect(-rectW/2, -rectH/2, rectW, rectH);
+            ctx.restore();
+        }
+    }
+}
+
+// 繪製前景干擾 (在文字上方)
+function drawForegroundNoise() {
+    // 少量的、更粗的、顏色更接近字元的線條，會覆蓋部分文字
+    for (let i = 0; i < Math.round(5 * d); i++) {
+        ctx.beginPath();
+        ctx.moveTo(random() * captchaCanvas.width, random() * captchaCanvas.height);
+        ctx.lineTo(random() * captchaCanvas.width, random() * captchaCanvas.height);
+        ctx.strokeStyle = `rgba(0, 0, 0, ${0.1 + random() * 0.3})`; // 黑色或深灰色，半透明
+        ctx.lineWidth = 2 + random() * 4; // 更粗
+        ctx.stroke();
+    }
+
+    // 少量、大尺寸、高透明度的點或圓圈，作為前景干擾
+    for (let i = 0; i < Math.round(30 * d); i++) {
+        ctx.beginPath();
+        ctx.arc(random() * captchaCanvas.width, random() * captchaCanvas.height, 2 + random() * 3, 0, Math.PI * 2); // 較大半徑
+        ctx.fillStyle = `rgba(${Math.floor(random() * 255)}, ${Math.floor(random() * 255)}, ${Math.floor(random() * 255)}, ${0.3 + random() * 0.4})`; // 更明顯的透明度
+        ctx.fill();
+    }
+}
+
+// 像素級波浪扭曲效果 (更強)
+function applyPixelWaveDistortion() {
+    const imageData = ctx.getImageData(0, 0, captchaCanvas.width, captchaCanvas.height);
+    const data = imageData.data;
+    const originalData = new Uint8ClampedArray(data); // 創建原始像素數據的副本
+
+    const distortionStrength = (8 + random() * 4) * d; // 像素最大移動距離 (8-12 像素，更強)
+    const waveFrequency = 0.08 + random() * 0.04; // 波浪頻率 (0.08-0.12，更密集)
+    const wavePhaseX = random() * Math.PI * 2; // 隨機波浪起始點
+    const wavePhaseY = random() * Math.PI * 2;
+
+    for (let y = 0; y < captchaCanvas.height; y++) {
+        for (let x = 0; x < captchaCanvas.width; x++) {
+            // 兩個獨立的波浪方向
+            const offsetX = Math.sin(x * waveFrequency + wavePhaseX) * distortionStrength;
+            const offsetY = Math.cos(y * waveFrequency * 1.2 + wavePhaseY) * distortionStrength * 0.7; // 另一組波浪，強度略低
+
+            const newX = x + offsetX;
+            const newY = y + offsetY;
+
+            // 確保取樣的像素在 Canvas 範圍內
+            const clampedNewX = Math.max(0, Math.min(captchaCanvas.width - 1, newX));
+            const clampedNewY = Math.max(0, Math.min(captchaCanvas.height - 1, newY));
+
+            // 計算原始像素數據的索引
+            const originalIndex = (Math.floor(clampedNewY) * captchaCanvas.width + Math.floor(clampedNewX)) * 4;
+            // 計算當前像素數據的索引
+            const newIndex = (y * captchaCanvas.width + x) * 4;
+
+            // 將原始位置的像素顏色複製到新位置
+            data[newIndex] = originalData[originalIndex];      // R
+            data[newIndex + 1] = originalData[originalIndex + 1]; // G
+            data[newIndex + 2] = originalData[originalIndex + 2]; // B
+            data[newIndex + 3] = originalData[originalIndex + 3]; // A (保持透明度)
+        }
+    }
+    ctx.putImageData(imageData, 0, 0); // 將修改後的像素數據放回 Canvas
+}
+
+// 應用整體 Canvas 濾鏡 (更強、更多樣)
+function applyGlobalCanvasFilter() {
+    const filters = [
+        `blur(${(1 + random() * 2)*d}px)`, // 1px-3px 模糊
+        `contrast(${100 + random() * 100*d}%) brightness(${100 + random() * 50*d}%)`, // 更大對比和亮度變化
+        `saturate(${100 + random() * 100*d}%) hue-rotate(${random() * 360*d}deg)`, // 更大飽和和色相旋轉
+        `drop-shadow(${2*d}px ${2*d}px ${4*d}px rgba(0,0,0,${0.5*d}))`, // 更明顯的陰影
+        // Original undefined SVG #wavy filter omitted; pixel wave remains.
+        `grayscale(${(0.2 + random() * 0.5)*d})`, // 20%-70% 灰度化
+        `sepia(${(0.2 + random() * 0.5)*d})`, // 20%-70% 懷舊色
+        'none' // 隨機無濾鏡，增加變化性
+    ];
+
+    // 隨機選擇 1 到 3 個濾鏡組合
+    let appliedFilters = [];
+    const numFilters = 1 + Math.floor(random() * 3);
+    for (let i = 0; i < numFilters; i++) {
+        const randomIndex = Math.floor(random() * filters.length);
+        appliedFilters.push(filters[randomIndex]);
+    }
+    // 設置 Canvas 的 filter 屬性
+    // Bake the final filter into the exported PNG (CSS-only filters were missing from exports).
+    const scratch=document.createElement('canvas'); scratch.width=captchaCanvas.width; scratch.height=captchaCanvas.height;
+    scratch.getContext('2d').drawImage(captchaCanvas,0,0);
+    const filter=appliedFilters.filter(f=>f!=='none').join(' ')||'none';
+    if ('filter' in ctx) { ctx.clearRect(0,0,captchaCanvas.width,captchaCanvas.height); ctx.fillStyle='#fff';ctx.fillRect(0,0,captchaCanvas.width,captchaCanvas.height);ctx.filter=filter;ctx.drawImage(scratch,0,0);ctx.filter='none'; }
+
+}
+
+
+
+drawCaptcha();
+}
+
+const crcTable=Uint32Array.from({length:256},(_,i)=>{let c=i;for(let k=0;k<8;k++)c=(c&1)?0xedb88320^(c>>>1):c>>>1;return c>>>0;});
+function crc32(bytes){let c=0xffffffff;for(const b of bytes)c=crcTable[(c^b)&255]^(c>>>8);return (c^0xffffffff)>>>0;}
+function zip(entries){let offset=0,centralLength=0,local=[],central=[];const enc=new TextEncoder();for(const entry of entries){const n=enc.encode(entry.name),d=entry.data,crc=crc32(d),h=new Uint8Array(30+n.length),v=new DataView(h.buffer);v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x800,true);v.setUint32(14,crc,true);v.setUint32(18,d.length,true);v.setUint32(22,d.length,true);v.setUint16(26,n.length,true);h.set(n,30);local.push(h,d);const ch=new Uint8Array(46+n.length),cv=new DataView(ch.buffer);cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x800,true);cv.setUint32(16,crc,true);cv.setUint32(20,d.length,true);cv.setUint32(24,d.length,true);cv.setUint16(28,n.length,true);cv.setUint32(42,offset,true);ch.set(n,46);central.push(ch);offset+=h.length+d.length;centralLength+=ch.length;}const end=new Uint8Array(22),v=new DataView(end.buffer);v.setUint32(0,0x06054b50,true);v.setUint16(8,entries.length,true);v.setUint16(10,entries.length,true);v.setUint32(12,centralLength,true);v.setUint32(16,offset,true);return new Blob([...local,...central,end],{type:'application/zip'});}
+
+/* v2 interaction layer. The original experience and the experiment are separate. */
+(function(){
+'use strict';
+const E=window.BopoEngine,$=id=>document.getElementById(id);
+let play,current,started,closed=false,rows=[],previousScreen='captchaScreen';
+function seed(){const a=new Uint32Array(2);crypto.getRandomValues(a);return 'KUEI-'+Array.from(a,n=>n.toString(16).padStart(8,'0')).join('');}
+function show(id){for(const name of ['captchaScreen','nextScreen','researchScreen'])$(name).classList.toggle('hidden',name!==id);}
+function playNew(clear=true){play=E.createChallenge({seed:seed()});render($('captchaCanvas'),play);$('captchaInput').value='';if(clear){$('messageBox').textContent='';$('messageBox').className='text-center text-lg font-medium';}}
+function verify(){const guess=E.normalize($('captchaInput').value);if(!guess){$('messageBox').textContent='請輸入文字。';return;}if(E.score(play.answer,guess).exact){$('messageBox').textContent='驗證成功！';$('messageBox').className='text-center text-lg font-semibold text-green-600';show('nextScreen');}else{$('messageBox').textContent='驗證失敗，請再試一次。';$('messageBox').className='text-center text-lg font-semibold text-red-600';playNew(false);}}
+function keyboard(container,input,script){const k=$(container);k.replaceChildren();for(const ch of [...E.ALPHABETS[script],'⌫','CLR']){const b=document.createElement('button');b.type='button';b.textContent=ch;b.setAttribute('aria-label',ch==='⌫'?'Backspace':ch==='CLR'?'Clear':ch);b.onclick=()=>{const f=$(input);if(f.disabled)return;if(ch==='⌫')f.value=Array.from(f.value).slice(0,-1).join('');else if(ch==='CLR')f.value='';else if(f.value.length<80)f.value+=ch;f.focus();};k.append(b);}}
+function enter(e,fn){if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();fn();}}
+$('refreshButton').onclick=()=>playNew();$('verifyButton').onclick=verify;$('captchaInput').onkeydown=e=>enter(e,verify);$('backButton').onclick=()=>{show('captchaScreen');playNew();};keyboard('playKeys','captchaInput','bopomofo');
+// Preserve original mouse parallax; touch and reduced-motion users get a static card.
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+function applyParallax(event){if(motion.matches||event.pointerType!=='mouse')return;const centerX=innerWidth/2,centerY=innerHeight/2,offsetX=(event.clientX-centerX)/centerX,offsetY=(event.clientY-centerY)/centerY;for(const id of ['captchaScreen','nextScreen'])$(id).style.transform=`rotateY(${offsetX*5}deg) rotateX(${-offsetY*5}deg) translateZ(50px)`;}
+document.body.addEventListener('pointermove',applyParallax);document.body.addEventListener('pointerleave',()=>{for(const id of ['captchaScreen','nextScreen'])$(id).style.transform='';});
+function researchNew(){try{current=E.createChallenge({seed:$('seedInput').value,script:$('scriptSelect').value,intensity:Number($('intensity').value),length:4});}catch(e){$('researchStatus').textContent=e.message;return;}render($('researchCanvas'),current);started=performance.now();closed=false;$('challengeId').textContent=current.id+' · '+current.script+' · D'+current.intensity;$('researchGuess').value='';$('modelName').value='';$('modelGuess').value='';$('modelNone').checked=false;for(const id of ['researchGuess','modelName','modelGuess','modelNone','recordTrial','skipTrial'])$(id).disabled=false;$('researchStatus').textContent='';keyboard('researchKeys','researchGuess',current.script);}
+function enterResearch(){previousScreen=$('nextScreen').classList.contains('hidden')?'captchaScreen':'nextScreen';show('researchScreen');if(!current)researchNew();}
+document.querySelectorAll('[data-research]').forEach(b=>b.onclick=enterResearch);$('exitResearch').onclick=()=>show(previousScreen);
+$('intensity').oninput=()=>{$('intensityValue').textContent=$('intensity').value+'%';};$('applyResearch').onclick=researchNew;$('newSeed').onclick=()=>{$('seedInput').value=seed();researchNew();};$('scriptSelect').onchange=researchNew;$('modelNone').onchange=()=>{$('modelGuess').disabled=$('modelNone').checked;};
+function record(skip){if(closed)return;const human=$('researchGuess').value,modelName=$('modelName').value.trim(),model=$('modelGuess').value,none=$('modelNone').checked;if(!skip&&!E.normalize(human)){$('researchStatus').textContent='請輸入人類辨識結果，或選擇跳過。 Enter a response or skip.';return;}const hasModel=Boolean(modelName||E.normalize(model)||none);if(hasModel&&(!modelName||(!none&&!E.normalize(model)))){$('researchStatus').textContent='請填寫模型版本與輸出，或勾選無法辨識。 Enter model/version and result.';return;}const row={version:current.version,challengeId:current.id,seed:current.seed,script:current.script,intensity:current.intensity,length:current.length,answer:current.answer,humanGuess:skip?'':human,humanSkipped:skip,trialElapsedMs:Math.round(performance.now()-started),modelName:hasModel?modelName:'',modelGuess:hasModel&&!none?model:'',modelNoTranscription:hasModel?none:''};if(!skip){const s=E.score(current.answer,human);row.humanExact=s.exact;row.humanCER=s.cer;}if(hasModel){const s=E.score(current.answer,none?'':model);row.modelExact=s.exact;row.modelCER=s.cer;}rows.push(row);closed=true;for(const id of ['researchGuess','modelName','modelGuess','modelNone','recordTrial','skipTrial'])$(id).disabled=true;for(const b of $('researchKeys').children)b.disabled=true;$('researchStatus').textContent=`答案 / Answer: ${current.answer} · ${skip?'Skipped':row.humanExact?'Correct':'Mismatch'}${hasModel?' · Model: '+(row.modelExact?'Correct':'Mismatch'):''}`;results();}
+$('recordTrial').onclick=()=>record(false);$('skipTrial').onclick=()=>record(true);$('researchGuess').onkeydown=e=>enter(e,()=>record(false));
+const pct=n=>n==null?'—':Math.round(n*100)+'%',gap=n=>n==null?'—':(n>0?'+':'')+Math.round(n*100)+' pp';
+function results(){const gs=E.summarize(rows);const total=gs.reduce((a,g)=>{for(const k of ['humanN','humanExact','modelN','modelExact','pairedN','pairedHumanExact','pairedModelExact'])a[k]=(a[k]||0)+g[k];return a;},{});$('humanRate').textContent=pct(total.humanN?total.humanExact/total.humanN:null);$('machineRate').textContent=pct(total.modelN?total.modelExact/total.modelN:null);$('gapRate').textContent=gap(total.pairedN?(total.pairedHumanExact-total.pairedModelExact)/total.pairedN:null);const b=$('resultsBody');b.replaceChildren();for(const g of gs){const tr=b.insertRow();for(const v of [g.script,g.intensity+'%',pct(g.humanRate)+' (n='+g.humanN+')',pct(g.modelRate)+' (n='+g.modelN+')',gap(g.pairedGap)+' (n='+g.pairedN+')'])tr.insertCell().textContent=v;}$('exportCSV').disabled=!rows.length;$('clearCSV').disabled=!rows.length;}
+function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);}
+const fields=['version','challengeId','seed','script','intensity','length','answer','humanGuess','humanSkipped','humanExact','humanCER','trialElapsedMs','modelName','modelGuess','modelNoTranscription','modelExact','modelCER'];
+$('exportCSV').onclick=()=>download(new Blob(['\uFEFF',E.csv(rows,fields)],{type:'text/csv;charset=utf-8'}),'bopomofo-observations.csv');$('clearCSV').onclick=()=>{if(confirm('清除所有試驗紀錄？ Clear all observations?')){rows=[];results();researchNew();}};
+function png(canvas){return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('PNG export failed')),'image/png'));}
+$('downloadPNG').onclick=async()=>{try{const name=current.id+'.png';download(await png($('researchCanvas')),name);}catch(e){$('researchStatus').textContent=e.message;}};
+$('dataset').onclick=async()=>{const s=$('datasetSeed').value.trim();if(!s||s.length>70){$('datasetStatus').textContent='Enter a seed of 1–70 characters.';return;}$('dataset').disabled=true;try{const specs=E.makeProtocol(s),entries=[],manifest=[],keys=[],enc=new TextEncoder(),cv=document.createElement('canvas');for(const [i,c] of specs.entries()){const id='S'+String(i+1).padStart(3,'0'),file='stimuli/'+id+'.png';render(cv,c);entries.push({name:file,data:new Uint8Array(await (await png(cv)).arrayBuffer())});manifest.push({stimulusId:id,file,script:c.script,intensity:c.intensity,length:c.length});keys.push({stimulusId:id,answer:c.answer,seed:c.seed,challengeId:c.id});$('datasetStatus').textContent=`${i+1} / ${specs.length}`;}entries.push({name:'manifest.csv',data:enc.encode(E.csv(manifest,['stimulusId','file','script','intensity','length']))},{name:'answer-key.csv',data:enc.encode(E.csv(keys,['stimulusId','answer','seed','challengeId']))},{name:'PROTOCOL.txt',data:enc.encode('Bopomofo CAPTCHA 2.0.1 / Pilot\n24 PNGs: 2 scripts × 4 intensities (0, 33, 66, 100) × 3 replicates.\nGive observers only PNGs; keep the key and seed separate. Record script familiarity, model/version, response and timing. Use the same PNGs across participants. This is an artistic research prototype, not a security test. No observations are fabricated.\n')});download(zip(entries),'bopomofo-pilot-dataset.zip');$('datasetStatus').textContent='24 PNGs + manifest + answer key + protocol.';}catch(e){$('datasetStatus').textContent='Export failed: '+e.message;}finally{$('dataset').disabled=false;}};
+function init(){playNew();results();}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();

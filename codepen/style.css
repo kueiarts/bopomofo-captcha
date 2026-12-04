@@ -1,0 +1,151 @@
+/* 確保字體支援注音符號，如果系統沒有，可能需要額外引入 */
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            /* 純白背景 */
+            background-color: #ffffff;
+            perspective: 1000px; /* 為 3D 變形提供透視 */
+            overflow-x: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        /* 介面主容器的樣式 */
+        .card-container {
+            position: relative;
+            /* 調整 transition 以確保 transform 效果平滑 */
+            transition: transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.5s ease-out;
+            transform-style: preserve-3d; /* 啟用 3D 變形 */
+            will-change: transform; /* 提升動畫性能 */
+            border-radius: 2rem; /* 更大的圓角，模仿手機螢幕 */
+            overflow: hidden;
+            /* 半透明白色背景 */
+            background-color: rgba(255, 255, 255, 0.8); /* 更透明，讓下方背景色稍微透出 */
+            backdrop-filter: blur(15px) saturate(150%); /* 略微降低模糊強度 */
+            -webkit-backdrop-filter: blur(15px) saturate(150%);
+            border: 1px solid rgba(230, 230, 230, 0.8); /* 淺灰色邊框 */
+            /* 柔和的立體陰影 */
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08), /* 更柔和的陰影 */
+                        0 0 0 1px rgba(255, 255, 255, 0.5) inset; /* 內陰影增強玻璃感 */
+            max-width: 400px; /* 控制最大寬度，像手機螢幕 */
+            width: 100%;
+            padding: 2rem; /* 增加內邊距 */
+        }
+
+        /* 毛玻璃效果的背景疊層 - 依然需要這個 div 來包裹內容，以確保 backdrop-filter 效果 */
+        .glass-effect {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 0; /* 位於內容下方 */
+            background-color: rgba(255, 255, 255, 0); /* 實際上由父級 card-container 提供背景色 */
+            border-radius: inherit; /* 繼承父級圓角 */
+        }
+
+        /* Canvas 樣式 */
+        canvas {
+            background-color: transparent;
+            border: 1px solid rgba(220, 220, 220, 0.8);
+            border-radius: 0.75rem;
+            display: block;
+            margin: 0 auto;
+            width: 100%;
+            max-width: 300px;
+            height: 100px;
+            box-shadow: inset 0 1px 4px rgba(0,0,0,0.08); /* 輕微內陰影 */
+        }
+
+        /* 隱藏的畫面 */
+        .hidden {
+            display: none;
+        }
+
+        /* 輸入框樣式 - 已修正圓角和顏色 */
+        input[type="text"] {
+            background-color: rgba(255, 255, 255, 0.95); /* 輸入框背景更接近白色 */
+            border: 1px solid rgba(200, 200, 200, 0.8); /* 淺灰色邊框 */
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.05); /* 輕微內陰影 */
+            color: #333; /* 文字顏色 */
+            padding: 0.75rem 1rem; /* 增加內邊距 */
+            font-size: 1.125rem; /* text-lg */
+            border-radius: 0.75rem; /* 新增圓角 */
+        }
+        input[type="text"]:focus {
+            background-color: #fff;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.08), 0 0 0 2px rgba(180, 180, 180, 0.5); /* 聚焦時柔和灰光暈 */
+            border-color: rgba(150, 150, 150, 0.8);
+        }
+
+        /* 按鈕樣式調整 - 灰黑白設計感 */
+        button {
+            border: none; /* 移除預設邊框 */
+            font-weight: 500; /* Medium 粗細 */
+            padding: 0.75rem 1.5rem; /* 增加內邊距 */
+            border-radius: 0.75rem; /* 更圓潤的按鈕 */
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); /* 柔和按鈕陰影 */
+            transition: all 0.2s ease-in-out;
+            transform: translateZ(0); /* 確保 3D 變形 */
+        }
+        button:hover {
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12); /* Hover 時陰影更明顯 */
+            transform: scale(1.02) translateZ(5px); /* 輕微放大和突出 */
+        }
+        button:active {
+            transform: scale(0.98) translateZ(2px); /* 點擊時輕微縮小和下沉 */
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        }
+
+        /* 重新整理按鈕 - 淺灰色 */
+        #refreshButton {
+            background-color: #e0e0e0; /* 淺灰色 */
+            color: #4a4a4a; /* 深灰色文字 */
+        }
+        #refreshButton:hover {
+            background-color: #d0d0d0; /* Hover 時稍微深一點 */
+            box-shadow: 0 6px 16px rgba(224, 224, 224, 0.4);
+        }
+        /* 驗證按鈕 - 深灰色/黑色 */
+        #verifyButton {
+            background-color: #333333; /* 深灰色/黑色 */
+            color: #ffffff; /* 白色文字 */
+        }
+        #verifyButton:hover {
+            background-color: #222222; /* Hover 時稍微深一點 */
+            box-shadow: 0 6px 16px rgba(51, 51, 51, 0.4);
+        }
+        /* 返回按鈕 - 白色 */
+        #backButton {
+            background-color: #ffffff; /* 白色 */
+            color: #4a4a4a; /* 深灰色文字 */
+            border: 1px solid #e0e0e0; /* 輕微邊框 */
+        }
+        #backButton:hover {
+            background-color: #f0f0f0; /* Hover 時稍微灰一點 */
+            box-shadow: 0 6px 16px rgba(255, 255, 255, 0.4);
+        }
+
+        /* 訊息區塊 */
+        #messageBox {
+            color: #444; /* 調整訊息顏色 */
+        }
+        /* 成功訊息顏色調整為更柔和的綠 */
+        .text-green-600 { color: #4CAF50; }
+        /* 失敗訊息顏色調整為更柔和的紅 */
+        .text-red-600 { color: #F44336; }
+
+        /* 確保內容在毛玻璃層上方 */
+        h1, h2, label, input, button, p, #messageBox, canvas {
+            position: relative; /* 確保在 z-index 設定下能正確層疊 */
+            z-index: 10;
+        }
+/* v2: local layout utilities, no Tailwind CDN required. */
+* {box-sizing:border-box;} body {margin:0; min-height:100vh; min-height:100dvh; padding:24px 16px; color:#333;}
+.card-container {margin:auto; flex-shrink:0; max-width:400px;}
+.hidden,[hidden] {display:none!important;} h1,h2 {margin:0 0 24px; font-size:30px; font-weight:600; line-height:1.35; text-align:center; color:#1f2937;}
+p {line-height:1.55;} .w-full {width:100%;} .mb-6 {margin-bottom:24px;} .mb-4 {margin-bottom:16px;} .mb-8 {margin-bottom:32px;} .text-center {text-align:center;} .text-lg {font-size:18px;} .text-gray-600 {color:#4b5563;} .min-h-\[2rem\] {min-height:32px;} .font-semibold {font-weight:600;} .flex {display:flex;gap:12px;} .flex-1 {flex:1;} button {cursor:pointer;font:inherit;} button:disabled {opacity:.4;cursor:not-allowed;transform:none;} input,select {font:inherit;min-width:0;} input[type=text] {width:100%;} button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible {outline:2px solid #666;outline-offset:3px;} #messageBox {min-height:32px;} #messageBox.text-red-600 {color:#F44336;} #messageBox.text-green-600 {color:#4CAF50;}
+canvas {height:auto;aspect-ratio:3/1;} .subtle {font-size:12px;color:#666;text-align:center;margin:12px 0 0;} .link-button {padding:4px 0;background:transparent;box-shadow:none;color:#666;text-decoration:underline;text-underline-offset:3px;font-size:12px;} .link-button:hover {box-shadow:none;} .primary {background:#333;color:#fff;} .secondary {background:#eee;color:#444;} .research {max-width:640px; transform:none!important;} .research h1 {font-size:25px;text-align:left;margin-bottom:6px;} .research p {font-size:13px;color:#555;} .research label {font-size:13px;display:block;margin:8px 0 4px;} .research input[type=text],.research select {font-size:14px;padding:9px 10px;border:1px solid #ccc;border-radius:8px;background:#fff;} .research input[type=range] {width:100%;accent-color:#333;} .research canvas {margin:14px auto; max-width:450px;width:100%;} .controls {display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;} .wide {grid-column:1/-1;} .research .flex {flex-wrap:wrap;gap:8px;} .research button:not(.link-button) {padding:9px 12px;font-size:13px;} .research hr {border:0;border-top:1px solid #ddd;margin:18px 0;} .keyboard {display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;} .keyboard button {background:#f5f5f5;min-width:31px;padding:5px!important;box-shadow:none;border:1px solid #ddd;} .stats {display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;} .stats strong {display:block;font-size:20px;margin-top:4px;} #researchStatus,#modelStatus,#datasetStatus {min-height:18px;overflow-wrap:anywhere;} .research details {font-size:13px;margin:12px 0;} .research summary {cursor:pointer;} .research table {width:100%;border-collapse:collapse;font-size:11px;} .research th,.research td {padding:6px 3px;text-align:left;border-bottom:1px solid #eee;} .table-wrap {overflow-x:auto;} .research .note {font-size:12px;color:#666;} .caption {font-size:11px;letter-spacing:.07em;color:#777;} #playKeyboard {margin-top:8px;} #playKeyboard summary {font-size:12px;color:#666;cursor:pointer;} @media(max-width:450px) {.card-container {padding:24px 20px;} .research .controls {grid-template-columns:1fr;} .research .wide {grid-column:auto;} h1,h2 {font-size:26px;}} @media(prefers-reduced-motion:reduce) {.card-container,button {transition:none!important;transform:none!important;}}
+

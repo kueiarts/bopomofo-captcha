@@ -1,0 +1,70 @@
+<div id="captchaScreen" class="card-container w-full">
+        <h1 class="text-3xl font-semibold text-center text-gray-800 mb-6">安全驗證</h1>
+
+        <div class="mb-6">
+            <canvas id="captchaCanvas" width="300" height="100" role="img" aria-label="四個變形注音符號"></canvas>
+        </div>
+
+        <div class="mb-4">
+            <input type="text" id="captchaInput" class="w-full" placeholder="輸入文字" aria-label="輸入注音符號" autocomplete="off" spellcheck="false">
+        </div>
+
+        <div class="flex flex-col sm:flex-row justify-between space-y-3 sm:space-y-0 sm:space-x-3 mb-6">
+            <button id="refreshButton" class="flex-1">
+                重新整理
+            </button>
+            <button id="verifyButton" class="flex-1">
+                驗證
+            </button>
+        </div>
+
+        <div id="messageBox" role="status" class="text-center text-lg font-medium min-h-[2rem]"></div>
+        <details id="playKeyboard"><summary>注音鍵盤 / Bopomofo keyboard</summary><div id="playKeys" class="keyboard"></div></details>
+        <p class="subtle"><button class="link-button" data-research>Research mode / 實驗模式</button></p>
+        <p class="subtle">藝術實驗，非真實安全或國籍驗證。</p>
+    </div>
+
+    <div id="nextScreen" class="card-container w-full hidden">
+        <h2 class="text-3xl font-semibold text-center text-gray-800 mb-6">
+            恭喜！<br>您是一個正港的台灣人！
+        </h2>
+        <p class="text-center text-gray-600 text-lg mb-8">歡迎來到台灣人的秘密基地！</p>
+        <button id="backButton" class="w-full">
+            返回驗證畫面
+        </button>
+        <p class="subtle">這是作品中的虛構身分判定，並非實際國籍認證。</p>
+        <p class="subtle"><button class="link-button" data-research>Research mode / 實驗模式</button></p>
+    </div>
+<section id="researchScreen" class="card-container research hidden" aria-labelledby="researchTitle">
+  <div class="caption">BOPOMOFO CAPTCHA 2.0 / RESEARCH MODE</div>
+  <h1 id="researchTitle">Cultural Legibility Lab</h1>
+  <p>同一套注音異形演算法，不同文字與干擾程度。Compare scripts under matched distortion parameters.</p>
+  <button id="exitResearch" class="link-button">← 返回原作 / Original experience</button>
+  <div class="controls">
+    <div><label for="scriptSelect">文字系統 / Script</label><select id="scriptSelect" class="w-full"><option value="bopomofo">注音 Bopomofo</option><option value="latin">Latin A–Z</option></select></div>
+    <div><label for="seedInput">種子 / Seed</label><input id="seedInput" type="text" maxlength="80" value="KUEI-001"></div>
+    <div class="wide"><label for="intensity">變形強度 / Distortion <output id="intensityValue">100%</output></label><input id="intensity" type="range" min="0" max="100" value="100"></div>
+  </div>
+  <div class="flex"><button class="secondary" id="applyResearch">套用 / Apply</button><button class="secondary" id="newSeed">新種子 / New seed</button></div>
+  <canvas id="researchCanvas" width="300" height="100" role="img" aria-label="實驗文字圖像 / Experimental stimulus"></canvas>
+  <p id="challengeId" class="caption"></p>
+  <button id="downloadPNG" class="secondary">下載 PNG / Download</button>
+  <hr>
+  <label for="researchGuess">人類辨識 / Human transcription</label><input id="researchGuess" type="text" autocomplete="off" spellcheck="false" placeholder="輸入四個字元 / Four characters">
+  <div id="researchKeys" class="keyboard"></div>
+  <label for="modelName">機器模型 / Model &amp; version (optional)</label><input id="modelName" type="text" placeholder="e.g. model / version" maxlength="120">
+  <label for="modelGuess">機器辨識 / Model transcription</label><input id="modelGuess" type="text" autocomplete="off" placeholder="Paste external model output">
+  <label><input type="checkbox" id="modelNone"> 模型無法辨識 / No transcription</label>
+  <p class="note">本工具不連接 AI。先輸入外部模型的結果，再提交本次試驗；答案只在提交後揭曉。</p>
+  <div class="flex"><button id="recordTrial" class="primary">提交試驗 / Record trial</button><button id="skipTrial" class="secondary">跳過人類作答 / Skip human</button></div>
+  <p id="researchStatus" role="status"></p>
+  <hr>
+  <div class="stats"><div>Human exact<strong id="humanRate">—</strong></div><div>Model exact<strong id="machineRate">—</strong></div><div>Paired gap<strong id="gapRate">—</strong></div></div>
+  <details><summary>各條件紀錄 / Results by condition</summary><div class="table-wrap"><table><thead><tr><th>Script</th><th>Dist.</th><th>Human</th><th>Model</th><th>Gap</th></tr></thead><tbody id="resultsBody"></tbody></table></div></details>
+  <div class="flex"><button id="exportCSV" class="secondary" disabled>匯出 CSV / Export</button><button id="clearCSV" class="secondary" disabled>清除 / Clear</button></div>
+  <hr>
+  <label for="datasetSeed">資料集種子 / Dataset seed</label><input id="datasetSeed" type="text" maxlength="80" value="KUEI-PILOT-01">
+  <p>24 PNGs · 2 scripts × 4 intensities × 3 replicates</p><button id="dataset" class="secondary">下載資料集 ZIP / Dataset</button><p id="datasetStatus" role="status"></p>
+  <p class="note">資料只存在此分頁記憶體；重新整理會清空。相同種子可重現參數，同一瀏覽器與字型下才預期像素一致。此工具不是安全驗證，也不預設人或 AI 的辨識能力。</p>
+</section>
+
