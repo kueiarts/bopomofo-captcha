@@ -9,3 +9,5 @@ test('24 balanced protocol conditions',()=>{const p=E.makeProtocol();assert.equa
 test('exact and CER',()=>{assert.equal(E.score('ABCD','ab cd').exact,true);assert.equal(E.score('ABCD','ABXD').cer,.25);assert.equal(E.score('ABCD','').cer,1)});
 test('paired gap excludes unpaired responses',()=>{const g=E.summarize([{script:'latin',intensity:0,humanExact:true,modelExact:false},{script:'latin',intensity:0,humanExact:false}])[0];assert.equal(g.humanRate,.5);assert.equal(g.pairedGap,1)});
 test('CSV escapes formulas and quotes',()=>assert.equal(E.csv([{a:'=1',b:'a"b'}],['a','b']),`a,b\r\n"'=1","a""b"`));
+
+test('default anatomy seed reproduces ㄇㄉㄈㄎ',()=>{const source=fs.readFileSync(path.join(__dirname,'../codepen/script.js'),'utf8');const seed=source.match(/anatomySeed='([^']+)'/)[1];assert.equal(E.createChallenge({seed,intensity:0}).answer,'ㄇㄉㄈㄎ');});

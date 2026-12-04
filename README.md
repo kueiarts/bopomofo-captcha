@@ -1,10 +1,12 @@
-# Bopomofo CAPTCHA v2.1.0
+# Bopomofo CAPTCHA
+
+[![Version](https://img.shields.io/badge/version-2.1.0-555555?style=flat-square)](docs/VALIDATION.md) [![Code: MIT](https://img.shields.io/badge/code-MIT-555555?style=flat-square)](LICENSE) [![New research text: CC BY--NC 4.0](https://img.shields.io/badge/new_research_text-CC_BY--NC_4.0-555555?style=flat-square)](RIGHTS.md)
 
 **注音異形驗證器 · Cultural Legibility Lab**
 
 An interactive artwork and a browser-based experimental instrument for cultural legibility, deliberate misreading, and machine recognition. The original artwork by Yu-Chien Kuei (桂語謙) is documented at [kueiarts.com/bopomofo](https://www.kueiarts.com/bopomofo).
 
-**[Launch the interactive work](https://elizguei.github.io/bopomofo-captcha/)** · [KUEIARTS](https://www.kueiarts.com/)
+**[Launch the interactive work](https://kueiarts.github.io/bopomofo-captcha/)** · [KUEIARTS](https://www.kueiarts.com/)
 
 ![Experience — White Research Gallery, v2.1.0](docs/original-mode.png)
 
@@ -16,9 +18,11 @@ CAPTCHA systems ordinarily distinguish humans from machines by testing whether a
 
 Version 2.1.0 builds on the artist’s original CodePen and the 2.0.1 research extension. The White Research Gallery uses an English-first, monochrome editorial interface, retaining the colored four-symbol challenge and the original Chinese verdict. Experience defaults to 60% distortion; final filters are limited to one and reduced in strength. This is a design adjustment, not an empirically calibrated difficulty threshold. The previous floating card has been replaced by a stable gallery layout.
 
+[Research statement](docs/RESEARCH.md) · [Experimental protocol](docs/PROTOCOL.md) · [Validation](docs/VALIDATION.md)
+
 ## Run
 
-[Live demo (GitHub Pages)](https://elizguei.github.io/bopomofo-captcha/) · [Source repository](https://github.com/elizguei/bopomofo-captcha)
+[Live demo (GitHub Pages)](https://kueiarts.github.io/bopomofo-captcha/) · [Source repository](https://github.com/kueiarts/bopomofo-captcha)
 
 - Open `index.html` in a modern browser. No external JavaScript dependencies or API keys are required. IBM Plex Mono is optionally loaded from Google Fonts for interface metadata; offline or blocked requests fall back to system monospace.
 - On GitHub Pages, choose the `main` branch and `/ (root)` as the publishing source.
@@ -45,13 +49,20 @@ Identical seeds reproduce the stimulus parameters. Pixel equality is expected on
 
 ![Distortion anatomy](docs/methodology.png)
 
-The Methodology page renders six actual intermediate Canvas states from a separate demonstration seed. Seven independently adjustable parameters control geometry, background, foreground, pixel displacement, glyph blur, color and the final filter. These controls are exploratory: they do not change the laboratory trials or appear in exported observations. The laboratory retains a single combined distortion value to keep the existing pilot matrix interpretable.
+The Methodology page renders six actual intermediate Canvas states from a separate demonstration seed. The initial demonstration reads ㄇㄉㄈㄎ; New demonstration seed generates another sequence. Seven independently adjustable parameters control geometry, background, foreground, pixel displacement, glyph blur, color and the final filter. These controls are exploratory: they do not change the laboratory trials or appear in exported observations. The laboratory retains a single combined distortion value to keep the existing pilot matrix interpretable.
 
 ## About
 
 ![About — White Research Gallery, v2.1.0](docs/about.png)
 
-© 2026 Yu-Chien Kuei / KUEIARTS / Xenoesis Lab
+The About page introduces artist and interdisciplinary designer Yu-Chien Kuei and Xenoesis Lab, his independent artistic research practice. [Artist portfolio](https://www.kueiarts.com/) · [Related project / Nipple Color System](https://kueiarts.github.io/nipple-color-system/).
+
+<details>
+<summary>Mobile interface</summary>
+
+![Mobile Experience](docs/mobile-mode.png)
+
+</details>
 
 ## Repository
 
@@ -70,6 +81,14 @@ docs/               Protocol, interface captures, validation notes
 
 This is an artistic research prototype, **not a production CAPTCHA or authentication mechanism**. Answers and seeds are accessible in client-side code. It does not infer nationality, ethnicity, humanity, or an individual's language proficiency. Do not use it to exclude people from real services. Formal participant research requires appropriate consent and institutional review when applicable. The tool does not collect personal identifiers or upload observations; exported files may contain transcriptions and model names entered by the operator. Use synthetic examples in public repositories.
 
-## Attribution and release
+## Attribution and rights
 
-Original artwork and CodePen source: Yu-Chien Kuei. This draft extension was developed with AI-assisted coding from the artist-supplied HTML, CSS and JavaScript. Review the rendering decisions and research framing before publishing. The GitHub repository uses the MIT License selected by the artist. This update archive does not replace the repository’s existing LICENSE or .gitignore.
+Original artwork and CodePen source: Yu-Chien Kuei. The research extension was developed with AI-assisted coding from the artist-supplied HTML, CSS and JavaScript.
+
+- **Software and previously MIT-licensed documentation:** [MIT](LICENSE).
+- **New research statement:** [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (only `docs/RESEARCH.md`).
+- **Other rights:** see [RIGHTS.md](RIGHTS.md). Previous MIT permissions are unchanged.
+
+<a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/licenses/cc-by-nc-dark.svg"><img src="assets/licenses/cc-by-nc-light.svg" alt="CC BY-NC 4.0 — new research statement only" width="78" height="24"></picture></a>
+
+© 2026 Yu-Chien Kuei / KUEIARTS / Xenoesis Lab

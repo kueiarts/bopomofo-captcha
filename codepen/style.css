@@ -8,3 +8,160 @@
 
 /* Font-independent, monochrome directional icon. */
 .ui-arrow{display:inline-block;width:1em;height:1em;vertical-align:-.12em;flex:none;color:inherit;overflow:visible;pointer-events:none}.primary .ui-arrow{margin-left:6px}
+
+/* About / shared research practice, White Research Gallery. */
+.people-practice{border-top:1px solid var(--line);padding:26px 0 24px;margin:48px 0 30px}.people-practice h2{font-size:clamp(32px,4vw,56px);font-weight:400;letter-spacing:-.055em;line-height:1.05;margin:14px 0 26px}.people-practice .text-grid{margin:0 0 24px}.people-practice h3{font-size:clamp(22px,2.7vw,34px);font-weight:400;letter-spacing:-.04em;line-height:1.2;margin:12px 0 16px}.people-practice h3 span{font-size:.55em;letter-spacing:0;color:var(--muted);white-space:nowrap}.people-practice a{display:inline-block;margin-top:6px}.people-practice .small{margin:0}
+@media(max-width:520px){.people-practice{margin-top:32px}.people-practice .text-grid{gap:30px}}
+
+/* About / editorial research layout, aligned with Nipple Color System. */
+.about-intro{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:24px}.about-meta{text-align:right;font:11px/1.65 var(--mono);color:var(--muted);letter-spacing:.035em;padding-top:1px}.about-research{max-width:880px}.about-essay{margin:0 0 38px}.about-essay h2{font-size:clamp(25px,3vw,42px);line-height:1.12;letter-spacing:-.04em;font-weight:400;margin:8px 0 18px}.about-essay p{max-width:76ch;font-size:16px;line-height:1.7;margin:0 0 14px}.about-essay .about-lead{font-size:21px;line-height:1.45;letter-spacing:-.015em}.about-essay .section-label:not(:first-child){margin-top:24px}.about-essay .about-links{font-size:13px;margin-top:18px}.about-references ol{padding-left:24px;margin:8px 0 0;max-width:76ch}.about-references li{padding:0 0 12px 4px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}.about-references a{color:var(--muted)}.about-research+.people-practice{margin-bottom:0}@media(max-width:650px){.about-intro{grid-template-columns:1fr;gap:18px}.about-meta{text-align:left;font-size:10px}.about-essay{margin-bottom:30px}.about-essay p{font-size:15px}.about-essay .about-lead{font-size:19px}}
+
+/* White Research Gallery v1.5 / Nipple Color System reference: shared editorial shell. */
+:root{--gutter:clamp(20px,5vw,72px)}
+.site-header,.site-footer,main{width:100%;max-width:1480px;margin-inline:auto;padding-inline:var(--gutter)}
+.site-header{min-height:78px;padding-block:0;gap:18px}
+.site-header nav{gap:20px;flex-wrap:wrap;align-items:center}
+.site-header nav a{font-size:14px;padding:9px 0;line-height:25px;border-bottom:1px solid transparent}
+.site-header nav a[aria-current=page]{text-decoration:none;border-bottom-color:var(--ink)}
+.series-header-end{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.series-meta,.page-intro.series-intro .eyebrow,.site-footer{font:400 12px/1.6 var(--mono);color:var(--muted);letter-spacing:0;overflow-wrap:anywhere}
+.series-header-end .source-link{font-size:13px}
+.site-footer{padding-block:24px;gap:12px;flex-wrap:wrap}
+.page{padding:54px 0 60px;min-height:74vh}
+.page-intro.series-intro{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:36px;align-items:end;padding-bottom:36px;border-bottom:1px solid var(--line);margin-bottom:40px}
+.page-intro.series-intro h1{font-size:clamp(42px,7.1vw,106px);line-height:.98;font-weight:400;letter-spacing:-.065em;margin:16px 0 24px;max-width:1100px;overflow-wrap:normal}
+.page-intro.series-intro p{font-size:clamp(18px,2vw,25px);line-height:1.35;letter-spacing:0;color:var(--muted);max-width:720px;margin:0 0 14px}
+.page-intro.series-intro aside{border-left:1px solid var(--line);padding-left:24px;min-width:0}
+.page-intro.series-intro aside p{font:400 16px/1.55 Helvetica,Arial,"Noto Sans TC",sans-serif;color:var(--ink);margin:8px 0 14px;max-width:75ch}
+.page-intro.series-intro .about-meta{text-align:left;font:400 12px/1.6 var(--mono);padding:0;letter-spacing:0;display:block}
+#aboutPage .about-research{max-width:800px;border-top:1px solid var(--line);padding-top:28px;margin-top:40px}
+#aboutPage .about-identity{margin:0 0 22px}
+#aboutPage .about-essay{margin:0 0 36px}
+#aboutPage .about-essay .section-label{border:0;padding:0;margin:0 0 9px;display:block;font:400 12px/1.6 var(--mono);letter-spacing:0}
+#aboutPage .about-essay h2,.people-practice h2{font-size:clamp(27px,3.6vw,45px);font-weight:400;letter-spacing:-.04em;line-height:1.1;margin:0 0 14px}
+#aboutPage .about-essay p{font-size:18px;line-height:1.55;max-width:75ch;margin:0 0 14px;letter-spacing:0}
+#aboutPage .about-essay .about-lead{font-weight:500}
+#aboutPage .about-essay .about-links{font-size:16px}
+#aboutPage .about-essay .section-label:not(:first-child){margin-top:24px}
+#aboutPage .about-references ol{padding-left:24px;max-width:75ch}
+#aboutPage .about-references li{font-size:14px;line-height:1.55}
+.series-figure{margin:32px 0 46px;max-width:900px;border-top:1px solid var(--line);padding-top:18px}
+.series-figure svg{display:block;width:100%;height:auto;background:var(--paper)}
+.series-figure figcaption{font-size:13px;color:var(--muted);line-height:1.55;margin-top:10px}
+.people-practice{border-top:1px solid var(--line);padding:28px 0 0;margin:40px 0 0}
+.people-practice>.eyebrow{font:400 12px/1.6 var(--mono);letter-spacing:0;display:block}
+.people-practice .text-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;margin:24px 0}
+.people-practice article{border-top:1px solid var(--line);padding-top:17px}
+.people-practice article .section-label{border:0;padding:0;display:block;font:400 12px/1.6 var(--mono);letter-spacing:0}
+.people-practice h3{font-size:clamp(23px,3vw,34px);font-weight:400;letter-spacing:-.02em;margin:8px 0 14px;line-height:1.55}
+.people-practice .text-grid p{font-size:16px;line-height:1.55;max-width:58ch;margin:0 0 14px}
+.people-practice a{font-size:14px;margin:0}
+.people-practice .small{font-size:14px;line-height:1.55;margin-top:22px}
+@media(max-width:800px){.site-header{padding-block:15px;gap:8px 16px}.site-header nav{order:3;gap:16px;justify-content:flex-start;width:100%;margin-top:0}.site-header nav a{font-size:14px}.page-intro.series-intro{grid-template-columns:1fr;gap:20px}.page-intro.series-intro aside{border-left:0;padding-left:0}.people-practice .text-grid{grid-template-columns:1fr;gap:22px}}
+@media(max-width:520px){.site-header nav{gap:11px}.site-header nav a{font-size:13px}.series-header-end{gap:8px}.series-header-end .series-meta{font-size:10px}.page{padding:36px 0 40px}.page-intro.series-intro{padding-bottom:28px;margin-bottom:28px;gap:12px}.page-intro.series-intro h1{margin-bottom:18px}.page-intro.series-intro aside p{font-size:15px}.page-intro.series-intro .eyebrow,.page-intro.series-intro .about-meta{font-size:11px}.site-footer{padding-block:20px}.site-footer>span:first-child{flex-basis:100%}#aboutPage .about-research{padding-top:24px;margin-top:28px}#aboutPage .about-essay p{font-size:16px}.series-figure figcaption{font-size:12px}}
+@media(max-width:359px){:root{--gutter:16px}}
+
+.series-diagram-mobile{display:none}
+@media(max-width:600px){.series-figure .series-diagram-wide{display:none}.series-diagram-mobile{display:grid;gap:20px}.series-diagram-mobile>div{min-width:0}.series-diagram-mobile h3{font-size:19px;font-weight:400;margin:4px 0 10px}.series-diagram-stage{background:var(--stage);border:1px solid var(--line);display:grid;place-items:center;min-height:68px;font-size:22px;margin-bottom:7px}}
+
+/* Shared publication shell: match Nipple Color System, including border geometry. */
+body{display:block;min-height:0;font-size:16px;--sans:Helvetica,Arial,"Noto Sans TC",sans-serif}
+.site-header,main,.site-footer{width:auto;max-width:1480px;margin:auto;padding-inline:clamp(20px,5vw,72px)}
+.site-header{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:78px;border-bottom:1px solid var(--line);padding-block:0}
+.site-header .brand{font-size:17px;font-weight:700;letter-spacing:-.6px;text-decoration:none}
+.meta,.site-footer,.eyebrow{font:400 12px/1.6 var(--mono);color:var(--muted);overflow-wrap:anywhere;letter-spacing:0}
+.site-header .nav{display:flex;gap:20px;flex-wrap:wrap;align-items:normal;width:auto;margin:0;order:0}
+.site-header .nav button{min-height:44px;border:0;padding:9px 0;color:var(--muted);background:white;font-size:14px;border-radius:0}
+.site-header .nav button[aria-current=page]{color:var(--ink);border-bottom:1px solid var(--ink)}
+main{padding-top:54px;padding-bottom:60px;min-height:74vh;display:block}
+.page{max-width:none;margin:0;padding:0;min-height:0}
+.site-footer{padding-block:24px;border-top:1px solid var(--line);border-bottom:0;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;align-items:normal}
+.site-footer>span:first-child{flex-basis:auto}
+.page-intro.series-intro{margin-bottom:0;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+#researchScreen .page-intro,#methodologyPage .page-intro{margin-bottom:40px}
+#experiencePage .page-intro h1{max-width:100%}
+#experiencePage .experience-grid{display:block;margin-top:40px}
+#captchaScreen{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:36px;align-items:start}
+.experience-stimulus,.experience-controls{min-width:0}
+.experience-stage-label{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+#experiencePage .specimen{padding:24px;min-height:clamp(180px,25vw,340px);border:0;background:var(--stage)}
+#experiencePage .specimen canvas{max-width:600px}
+#experiencePage .spec-meta{margin:12px 0 0;font:400 12px/1.6 var(--mono);color:var(--muted)}
+.experience-controls{border-top:1px solid var(--line);padding-top:16px}
+.experience-controls h2{font-size:clamp(25px,3vw,40px);line-height:1.1;font-weight:400;letter-spacing:-.04em;margin:8px 0 12px}
+.experience-controls p{font-size:16px;margin:0 0 18px;max-width:48ch}
+#experiencePage .experience-bottom{margin-top:40px;align-items:start}
+#experiencePage .success-panel{max-width:800px;margin:0 auto 0 0}
+/* About uses the same unnumbered editorial prose and authorship structure as NCS. */
+#aboutPage .about-research{max-width:800px;border-top:1px solid var(--line);padding-top:28px;margin-top:40px}
+#aboutPage .about-essay{margin:0}
+#aboutPage .about-essay h2{margin:0 0 14px}
+#aboutPage .about-essay:not(:first-child) h2,#aboutPage .about-essay h2:not(:first-child){margin-top:32px}
+#aboutPage .about-essay p{font-size:18px;line-height:1.55;margin:0 0 14px}
+#aboutPage .about-essay .about-lead{font-weight:400}
+#aboutPage .about-references ol{padding-left:20px}
+#aboutPage .about-references li{font-size:14px}
+.people-practice{border-top:1px solid var(--line);padding-top:28px;margin:40px 0 0}
+.people-practice h2{font-size:clamp(27px,3.6vw,45px);font-weight:400;letter-spacing:-.04em;line-height:1.1;margin:0 0 14px}
+.research-credits-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;margin:24px 0}
+.research-credits-grid article{border-top:1px solid var(--line);padding-top:17px}
+.research-credits-grid h3{font-size:clamp(23px,3vw,34px);font-weight:400;letter-spacing:-.02em;margin:8px 0 14px;line-height:1.55}
+.research-credits-grid p{max-width:58ch;font-size:16px;margin:0 0 14px}
+.research-credits-grid a{font-size:14px;margin:0}
+.research-credits>.annotation{margin-top:22px;color:var(--muted);font-size:14px}
+@media(max-width:800px){.site-header{display:block;padding-block:15px}.site-header .nav{gap:16px;margin-top:8px}.page-intro.series-intro{grid-template-columns:1fr;gap:20px}.page-intro.series-intro aside{border-left:0;padding-left:0}main{padding-top:35px}#captchaScreen{grid-template-columns:1fr;gap:24px}#experiencePage .specimen{padding:12px;min-height:0}.research-credits-grid{grid-template-columns:1fr;gap:22px}}
+@media(max-width:520px){#experiencePage .experience-grid{margin-top:28px}#experiencePage .experience-bottom{margin-top:28px}.site-footer{padding-block:24px}#aboutPage .about-essay p{font-size:16px}.experience-controls h2{font-size:28px}}
+@media(max-width:359px){.site-header,main,.site-footer{padding-inline:16px}.site-header .nav{gap:11px}.site-header .nav button{font-size:13px}}
+
+.experience-stimulus{border-top:1px solid var(--line);padding-top:16px}
+
+/* Shared form controls: NCS v1.0.0 selector geometry and icon. */
+input[type=text],select:not([hidden]){font-family:var(--sans);font-size:14px;line-height:1.35;height:44px;min-height:44px;padding:10px 13px;border:1px solid #aaa;border-radius:0;background-color:#fff;color:var(--ink);min-width:0;max-width:100%}
+select:not([hidden]){appearance:none;-webkit-appearance:none;-moz-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23171717' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;background-size:16px 16px;padding-right:38px;text-overflow:ellipsis}
+select:focus-visible{outline:1px dashed #656565;outline-offset:3px}
+/* Laboratory: full-width heading, shared H1 scale, compact only where necessary. */
+#researchScreen .series-intro{container-type:inline-size;column-gap:36px;row-gap:0}
+#researchScreen .series-intro>div{display:contents}
+#researchScreen .series-intro .eyebrow,#researchScreen #researchTitle{grid-column:1/-1}
+#researchScreen #researchTitle{white-space:nowrap;max-width:none;font-size:min(clamp(42px,7.1vw,106px),10cqw)}
+#researchScreen .series-intro>div>p{grid-column:1;margin-bottom:14px}
+#researchScreen .series-intro>aside{grid-column:2;align-self:end}
+@media(max-width:800px){#researchScreen .series-intro>aside{grid-column:1;margin-top:8px}}
+
+/* White Research Gallery: whitespace-first editorial rhythm. Keep functional boundaries only. */
+.page-intro.series-intro{border-bottom:0;padding-bottom:0}
+.page-intro.series-intro aside{border-left:0;padding-left:0}
+.experience-stimulus,.experience-controls{border-top:0;padding-top:0}
+.experience-bottom,#experiencePage .experience-bottom{border-top:0;padding-top:0;margin-top:36px}
+.section-label{border-top:0;padding:0 0 12px}
+details{border-top:0;padding:6px 0;margin-top:14px}
+.success-panel{border-top:0;padding-top:0}
+#aboutPage .about-research{border-top:0;padding-top:0;margin-top:48px}
+#aboutPage .about-essay:not(:first-child) h2,#aboutPage .about-essay h2:not(:first-child){margin-top:44px}
+.series-figure{border-top:0;padding-top:0;margin-block:36px 48px}
+.people-practice{border-top:0;padding-top:0;margin-top:64px}
+.research-credits-grid article{border-top:0;padding-top:0}
+.second-grid{margin-top:48px}
+#experiencePage .series-intro{align-items:center}
+#experiencePage .series-intro .script-specimen{text-align:center;align-self:center;padding:0;min-width:0}
+#experiencePage .script-specimen .glyph-index{font:400 clamp(26px,3.1vw,46px)/1.25 var(--sans);letter-spacing:0;color:var(--ink);white-space:nowrap;margin:0 0 14px}
+#experiencePage .script-specimen .script-caption{font:400 15px/1.8 var(--sans);letter-spacing:0;color:var(--muted);margin:0}
+@media(max-width:800px){#experiencePage .series-intro .script-specimen{text-align:left;margin-top:4px}#experiencePage .script-specimen .glyph-index{font-size:30px;margin-bottom:6px}#experiencePage .script-specimen .script-caption{font-size:13px}#aboutPage .about-research{margin-top:36px}.people-practice{margin-top:48px}}
+
+/* White Research Gallery: selective rules establish major editorial boundaries. */
+.page-intro.series-intro{border-bottom:1px solid var(--line);padding-bottom:28px}
+.page-intro.series-intro aside:not(.script-specimen){border-left:1px solid var(--line);padding-left:24px}
+/* Do not repeat the hero rule above the first row of either workspace. */
+#researchScreen .second-grid{border-top:1px solid var(--line);padding-top:24px;margin-top:36px}
+#researchScreen .dataset-label{border-top:1px solid var(--line);padding-top:16px;margin-top:28px}
+#methodologyPage .text-grid{border-top:1px solid var(--line);padding-top:24px;margin-top:36px}
+/* A single full-width divider separates the essay from authorship. */
+.people-practice{border-top:1px solid var(--line);padding-top:28px;margin-top:48px}
+@media(max-width:800px){.page-intro.series-intro aside:not(.script-specimen){border-left:0;padding-left:0}.page-intro.series-intro{padding-bottom:22px}#researchScreen .second-grid{margin-top:28px;padding-top:20px}#methodologyPage .text-grid{margin-top:28px;padding-top:20px}.people-practice{margin-top:36px;padding-top:24px}}
+
+/* Experience specimen: anchored editorial aside, aligned to the subtitle. */
+#experiencePage .series-intro{align-items:end}
+#experiencePage .series-intro .script-specimen{align-self:end;justify-self:start;width:min(100%,300px);margin:0 0 14px;border-left:1px solid var(--line);padding:0 0 0 24px;text-align:center}
+#experiencePage .script-specimen .glyph-index{font-size:clamp(30px,3.6vw,54px);margin-bottom:12px}
+#experiencePage .script-specimen .script-caption{line-height:1.55}
+@media(max-width:800px){#experiencePage .series-intro .script-specimen{width:auto;margin:4px 0 0;border-left:0;padding:0;text-align:left}#experiencePage .script-specimen .glyph-index{font-size:30px;margin-bottom:6px}}

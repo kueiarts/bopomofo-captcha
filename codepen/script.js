@@ -69,15 +69,15 @@ function drawCaptcha() {
 
         // 隨機應用模糊 (字元級別)
         const blurChance = random(), blurStrength = (0.5 + random() * 1.5) * level("blur");
-        if (blurChance > 0.6 && level("blur") > 0) { // 0.5px 到 2px
-            ctx.filter = `blur(${blurStrength}px)`;
-        } else {
-            ctx.filter = 'none';
-        }
-
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(char, 0, 0); // 繪製字符
+        if (spec.parameters && level("blur") > 0) {
+            // Anatomy only: visible, continuous blur on every glyph, even without Canvas filter support.
+            drawAnatomyBlurredGlyph(char, 3 * level("blur"));
+        } else {
+            ctx.filter = blurChance > 0.6 && level("blur") > 0 ? `blur(${blurStrength}px)` : 'none';
+            ctx.fillText(char, 0, 0);
+        }
         ctx.restore(); // 恢復之前儲存的狀態
     }
 
@@ -93,6 +93,33 @@ function drawCaptcha() {
     // 步驟 5: 應用整體 Canvas 濾鏡 (在所有繪製完成後)
     random = E.rng(spec.seed + "|filter");
     d=level("filter"); if (d > 0) applyGlobalCanvasFilter(); capture(5);
+}
+
+// Blur a single transformed glyph's alpha mask, not the background or foreground noise.
+// A separable Gaussian avoids reliance on CanvasRenderingContext2D.filter in Safari.
+function drawAnatomyBlurredGlyph(char, sigma) {
+    const w=captchaCanvas.width,h=captchaCanvas.height;
+    const layer=document.createElement('canvas');layer.width=w;layer.height=h;
+    const g=layer.getContext('2d',{willReadFrequently:true});
+    g.setTransform(ctx.getTransform());g.font=ctx.font;g.textAlign=ctx.textAlign;
+    g.textBaseline=ctx.textBaseline;g.fillStyle=ctx.fillStyle;g.fillText(char,0,0);
+    const image=g.getImageData(0,0,w,h),data=image.data;
+    const radius=Math.ceil(3*sigma),weights=[];let total=0;
+    for(let k=-radius;k<=radius;k++){const weight=Math.exp(-k*k/(2*sigma*sigma));weights.push(weight);total+=weight;}
+    for(let k=0;k<weights.length;k++)weights[k]/=total;
+    const horizontal=new Float32Array(w*h),alpha=new Float32Array(w*h);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        let a=0;for(let k=-radius;k<=radius;k++)if(x+k>=0&&x+k<w)a+=data[(y*w+x+k)*4+3]*weights[k+radius];
+        horizontal[y*w+x]=a;
+    }
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        let a=0;for(let k=-radius;k<=radius;k++)if(y+k>=0&&y+k<h)a+=horizontal[(y+k)*w+x]*weights[k+radius];
+        alpha[y*w+x]=a;
+    }
+    for(let i=0;i<alpha.length;i++){data[i*4]=255;data[i*4+1]=255;data[i*4+2]=255;data[i*4+3]=alpha[i];}
+    g.putImageData(image,0,0);g.resetTransform();g.globalCompositeOperation='source-in';
+    g.fillStyle=ctx.fillStyle;g.fillRect(0,0,w,h);
+    ctx.save();ctx.resetTransform();ctx.drawImage(layer,0,0);ctx.restore();
 }
 
 // 繪製背景干擾 (在文字下方)
@@ -258,9 +285,10 @@ $('refreshButton').onclick=()=>playNew();$('verifyButton').onclick=verify;$('cap
 function researchNew(){try{current=E.createChallenge({seed:$('seedInput').value,script:$('scriptSelect').value,intensity:Number($('intensity').value),length:4});}catch(e){$('researchStatus').textContent=e.message;return;}render($('researchCanvas'),current);started=performance.now();closed=false;$('challengeId').textContent=current.id+' · '+current.script+' · D'+current.intensity;$('researchGuess').value='';$('modelName').value='';$('modelGuess').value='';$('modelNone').checked=false;for(const id of ['researchGuess','modelName','modelGuess','modelNone','recordTrial','skipTrial'])$(id).disabled=false;$('researchStatus').textContent='';keyboard('researchKeys','researchGuess',current.script);}
 const pages={experience:'experiencePage',laboratory:'researchScreen',methodology:'methodologyPage',about:'aboutPage'};
 function navigate(){const key=location.hash.slice(1);const selected=Object.hasOwn(pages,key)?key:'experience';for(const [name,id] of Object.entries(pages))$(id).classList.toggle('hidden',name!==selected);document.querySelectorAll('[data-page]').forEach(a=>{if(a.dataset.page===selected)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});if(selected==='laboratory'&&!current)researchNew();if(selected==='methodology'&&!anatomyReady)initAnatomy();window.scrollTo(0,0);}
+document.querySelectorAll('button[data-page]').forEach(b=>b.addEventListener('click',()=>{location.hash=b.dataset.page;}));
 window.addEventListener('hashchange',navigate);document.querySelectorAll('[data-research]').forEach(b=>b.onclick=()=>{location.hash='laboratory';});
 const anatomyDefaults={geometry:60,background:60,foreground:60,wave:60,blur:60,color:60,filter:60};
-let anatomyReady=false,anatomySeed='ANATOMY-001',anatomyParams={...anatomyDefaults};
+let anatomyReady=false,anatomySeed='ANATOMY-716602',anatomyParams={...anatomyDefaults};
 const anatomyNames={geometry:'Geometry / rotation & shear',background:'Background interference',foreground:'Foreground interference',wave:'Pixel displacement',blur:'Glyph blur',color:'Color variation',filter:'Final filter'};
 function initAnatomy(){anatomyReady=true;const names=['Original glyphs','Background interference','Geometric glyphs + background','Foreground interference','Pixel displacement','Final rendering'];for(const [i,name] of names.entries()){const fig=document.createElement('figure'),c=document.createElement('canvas'),caption=document.createElement('figcaption');c.id='anatomyStage'+i;c.width=300;c.height=100;c.setAttribute('role','img');c.setAttribute('aria-label',name);caption.textContent=String(i+1).padStart(2,'0')+' / '+name;fig.append(c,caption);$('anatomyStages').append(fig);}for(const [key,name] of Object.entries(anatomyNames)){const label=document.createElement('label'),o=document.createElement('output'),r=document.createElement('input');label.className='range-label';label.htmlFor='anatomy-'+key;label.append(name,o);o.id='anatomy-out-'+key;r.id=label.htmlFor;r.type='range';r.min='0';r.max='100';r.value=anatomyParams[key];r.oninput=()=>{anatomyParams[key]=Number(r.value);updateAnatomy();};$('anatomyControls').append(label,r);}$('anatomyReset').onclick=()=>{anatomyParams={...anatomyDefaults};for(const key of Object.keys(anatomyParams))$('anatomy-'+key).value=anatomyParams[key];updateAnatomy();};$('anatomyNew').onclick=()=>{anatomySeed='ANATOMY-'+seed();updateAnatomy();};updateAnatomy();}
 function updateAnatomy(){for(const [key,v] of Object.entries(anatomyParams))$('anatomy-out-'+key).textContent=v+'%';const base=E.createChallenge({seed:anatomySeed,script:'bopomofo',intensity:0});render($('anatomyStage0'),base);const scratch=document.createElement('canvas');render(scratch,{...base,intensity:60,parameters:anatomyParams,capture:(i,source)=>{const c=$('anatomyStage'+i),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(source,0,0);}});}
