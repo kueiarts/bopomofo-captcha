@@ -14,7 +14,7 @@ An interactive artwork and a browser-based experimental instrument for cultural 
 
 ## Concept
 
-CAPTCHA systems ordinarily distinguish humans from machines by testing whether a visual challenge can be read. This artwork appropriates that interface, substituting Bopomofo (Zhuyin), a phonetic writing system widely used in Taiwan. Its fictional success message welcomes the reader into a Taiwanese “secret base.” The classification is deliberately absurd: recognition of a script cannot establish nationality, cultural membership, or humanity.
+CAPTCHA systems ordinarily distinguish humans from machines by testing whether a visual challenge can be read. This artwork substitutes Bopomofo (Zhuyin), a phonetic system originating in China that acquired a distinctive cultural association with Taiwan after the two societies developed different conventions for teaching Mandarin pronunciation. The work turns this learned familiarity into a fictional credential for entry into a Taiwanese “secret base.” The classification is deliberately absurd: recognition of a script cannot establish nationality, cultural membership, or humanity.
 
 Version 2.1.0 builds on the artist’s original CodePen and the 2.0.1 research extension. The White Research Gallery uses an English-first, monochrome editorial interface, retaining the colored four-symbol challenge and the original Chinese verdict. Experience defaults to 60% distortion; final filters are limited to one and reduced in strength. This is a design adjustment, not an empirically calibrated difficulty threshold. The previous floating card has been replaced by a stable gallery layout.
 
