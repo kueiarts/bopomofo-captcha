@@ -93,7 +93,7 @@ The tool does not upload observations or collect personal identifiers; exported 
 
 ## Publication and rights
 
-<a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/licenses/cc-by-nc-dark.svg"><img src="assets/licenses/cc-by-nc-light.svg" alt="CC BY-NC 4.0 — new research statement only" width="78" height="24"></picture></a>
+<a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/licenses/cc-by-nc-readme-v1-dark.svg"><img src="assets/licenses/cc-by-nc-readme-v1-light.svg" alt="CC BY-NC 4.0 — new research statement only" width="78" height="24"></picture></a>
 
 The repository contains the browser application, research documentation and interface figures. No participant dataset is included. The software and associated documentation previously released under the [MIT License](LICENSE), including the v2.1.0 source snapshot, retain their existing permissions, including commercial use, modification and redistribution subject to the licence terms and preservation of the required notices. The designated original research statement in [`docs/RESEARCH.md`](docs/RESEARCH.md) is additionally offered under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). This permits non-commercial sharing and adaptation with appropriate attribution, a licence link and an indication of changes. The additional CC grant is limited to that research statement; it does not extend to software, other documentation, interface screenshots or conceptual diagrams, and does not revoke or restrict existing MIT permissions. Third-party fonts, marks and linked materials remain subject to their respective terms. No additional rights to external artwork, third-party contributions or participant-derived data outside the repository are granted by this notice. See [licensing & rights](RIGHTS.md) for the exact scope.
 
@@ -101,8 +101,4 @@ The research extension was developed with AI-assisted coding from the artist-sup
 
 ## Author
 
-Yu-Chien Kuei (桂語謙) / [KUEIARTS](https://www.kueiarts.com/) / Xenoesis Lab. Independent artistic research; no affiliation with or endorsement by MIT is implied.
-
-Related project: [Nipple Color System](https://kueiarts.github.io/nipple-color-system/).
-
-© 2026 Yu-Chien Kuei / KUEIARTS / Xenoesis Lab
+© 2026 Yu-Chien Kuei (桂語謙) / [KUEIARTS](https://www.kueiarts.com/) / Xenoesis Lab.
