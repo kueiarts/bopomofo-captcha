@@ -8,7 +8,7 @@ function rng(seed){let a=typeof seed==='number'?seed>>>0:hash(seed);return()=>{a
 function normalize(s){return String(s??'').normalize('NFKC').replace(/[\s\u200B\uFEFF]/gu,'').toUpperCase();}
 function distance(a,b){a=Array.from(normalize(a));b=Array.from(normalize(b));let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(q[j-1]+1,p[j]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q;}return p[b.length];}
 function score(answer,guess){const a=normalize(answer),g=normalize(guess),d=distance(a,g);return {exact:a===g,editDistance:d,cer:a.length?d/Array.from(a).length:null};}
-function createChallenge({seed='KUEI-001',script='bopomofo',intensity=100,length=4}={}){if(!Object.hasOwn(ALPHABETS,script))throw new Error('Unknown script');if(!Number.isInteger(length)||length<3||length>8)throw new Error('Length must be 3–8');if(!Number.isInteger(intensity)||intensity<0||intensity>100)throw new Error('Intensity must be 0–100');seed=String(seed).trim();if(!seed||seed.length>80)throw new Error('Seed must contain 1–80 characters');const r=rng(seed+'|symbols');const alphabet=Array.from(ALPHABETS[script]);const answer=Array.from({length},()=>alphabet[Math.floor(r()*alphabet.length)]).join('');return {version:'2.0.1',id:`${script}-${intensity}-${length}-${hash(seed).toString(16).padStart(8,'0')}`,seed,script,intensity,length,answer};}
+function createChallenge({seed='KUEI-001',script='bopomofo',intensity=100,length=4}={}){if(!Object.hasOwn(ALPHABETS,script))throw new Error('Unknown script');if(!Number.isInteger(length)||length<3||length>8)throw new Error('Length must be 3–8');if(!Number.isInteger(intensity)||intensity<0||intensity>100)throw new Error('Intensity must be 0–100');seed=String(seed).trim();if(!seed||seed.length>80)throw new Error('Seed must contain 1–80 characters');const r=rng(seed+'|symbols');const alphabet=Array.from(ALPHABETS[script]);const answer=Array.from({length},()=>alphabet[Math.floor(r()*alphabet.length)]).join('');return {version:'2.1.0',id:`v210-${script}-${intensity}-${length}-${hash(seed).toString(16).padStart(8,'0')}`,seed,script,intensity,length,answer};}
 function makeProtocol(seed='KUEI-PILOT-01',repeats=3){if(!Number.isInteger(repeats)||repeats<1||repeats>10)throw new Error('Repeats must be 1–10');const out=[];for(let i=1;i<=repeats;i++)for(const intensity of LEVELS)for(const script of ['bopomofo','latin'])out.push(createChallenge({seed:`${seed}/${i}/${intensity}`,script,intensity,length:4}));const random=rng(seed+'|order');for(let i=out.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;}
 function summarize(rows){const groups={};for(const row of rows){const key=row.script+' / '+row.intensity;const g=groups[key]??={script:row.script,intensity:row.intensity,humanN:0,humanExact:0,modelN:0,modelExact:0,pairedN:0,pairedHumanExact:0,pairedModelExact:0};if(typeof row.humanExact==='boolean'){g.humanN++;g.humanExact+=Number(row.humanExact);}if(typeof row.modelExact==='boolean'){g.modelN++;g.modelExact+=Number(row.modelExact);}if(typeof row.humanExact==='boolean'&&typeof row.modelExact==='boolean'){g.pairedN++;g.pairedHumanExact+=Number(row.humanExact);g.pairedModelExact+=Number(row.modelExact);}}return Object.values(groups).map(g=>({...g,humanRate:g.humanN?g.humanExact/g.humanN:null,modelRate:g.modelN?g.modelExact/g.modelN:null,pairedGap:g.pairedN?(g.pairedHumanExact-g.pairedModelExact)/g.pairedN:null})).sort((a,b)=>a.script.localeCompare(b.script)||a.intensity-b.intensity);}
 function csv(rows,headers){return [headers.join(','),...rows.map(row=>headers.map(k=>{let s=String(row[k]??'');if(/^[\s]*[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}).join(','))].join('\r\n');}
@@ -17,7 +17,9 @@ return {ALPHABETS,LEVELS,hash,rng,normalize,distance,score,createChallenge,makeP
 
 /* Derived from the supplied CodePen JavaScript, preserving its five rendering stages. */
 function render(captchaCanvas,spec){
- const E=window.BopoEngine,d=spec.intensity/100;
+ const E=window.BopoEngine; let d=spec.intensity/100;
+ const level=key=>(spec.parameters?.[key]??spec.intensity)/100;
+ const capture=(index)=>{if(spec.capture)spec.capture(index,captchaCanvas);};
  captchaCanvas.width=300;captchaCanvas.height=100;
  const ctx=captchaCanvas.getContext('2d',{willReadFrequently:true});let random;
 function drawCaptcha() {
@@ -31,7 +33,8 @@ function drawCaptcha() {
 
 
     // 步驟 1: 繪製更多的背景干擾線和點 (在文字下方)
-    drawBackgroundNoise();
+    d=level("background"); drawBackgroundNoise(); capture(1);
+    d=level("geometry");
 
     const captcha = spec.answer;
     random = E.rng(spec.seed + "|glyphs");
@@ -47,10 +50,11 @@ function drawCaptcha() {
         // 隨機字重和顏色 (注音符號通常筆畫較少，顏色變化可增加難度)
         ctx.font = `${random() > 0.5 ? 'bold' : 'normal'} ${fontSize}px "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", sans-serif`;
         const hue=random()*360, sat=70+random()*20, light=30+random()*30;
-        ctx.fillStyle = `hsl(${hue}, ${sat*d}%, ${18+(light-18)*d}%)`; // 隨機顏色，飽和度和亮度有變化
+        ctx.fillStyle = `hsl(${hue}, ${sat*level("color")}%, ${18+(light-18)*level("color")}%)`; // 隨機顏色，飽和度和亮度有變化
 
         // 隨機位置偏移 (偏移量更大，增加重疊)
-        const x = (i + 0.5) * (captchaCanvas.width / captcha.length) + (random() - 0.5) * 40 * d; // 偏移範圍增加到 +/- 20px
+        const slot = captchaCanvas.width / captcha.length;
+        const x = (i + 0.5) * slot + (random() - 0.5) * Math.min(40, slot * 0.38) * d; // 偏移範圍增加到 +/- 20px
         const y = captchaCanvas.height / 2 + (random() - 0.5) * 30 * d; // 垂直偏移範圍增加到 +/- 15px
 
         ctx.translate(x, y); // 移動到字符位置
@@ -64,8 +68,8 @@ function drawCaptcha() {
         ctx.transform(1, shearY, shearX, 1, 0, 0); // 應用扭曲
 
         // 隨機應用模糊 (字元級別)
-        const blurChance = random(), blurStrength = (0.5 + random() * 1.5) * d;
-        if (blurChance > 0.6 && d > 0) { // 0.5px 到 2px
+        const blurChance = random(), blurStrength = (0.5 + random() * 1.5) * level("blur");
+        if (blurChance > 0.6 && level("blur") > 0) { // 0.5px 到 2px
             ctx.filter = `blur(${blurStrength}px)`;
         } else {
             ctx.filter = 'none';
@@ -79,16 +83,16 @@ function drawCaptcha() {
 
     // 步驟 3: 在文字上方繪製更多干擾 (隨機線、點、矩形)
     random = E.rng(spec.seed + "|foreground");
-    drawForegroundNoise();
+    capture(2); d=level("foreground"); drawForegroundNoise(); capture(3);
 
 
     // 步驟 4: 像素級波浪扭曲效果 (更強)
     random = E.rng(spec.seed + "|wave");
-    if (d > 0) applyPixelWaveDistortion();
+    d=level("wave"); if (d > 0) applyPixelWaveDistortion(); capture(4);
 
     // 步驟 5: 應用整體 Canvas 濾鏡 (在所有繪製完成後)
     random = E.rng(spec.seed + "|filter");
-    if (d > 0) applyGlobalCanvasFilter();
+    d=level("filter"); if (d > 0) applyGlobalCanvasFilter(); capture(5);
 }
 
 // 繪製背景干擾 (在文字下方)
@@ -203,9 +207,9 @@ function applyPixelWaveDistortion() {
 // 應用整體 Canvas 濾鏡 (更強、更多樣)
 function applyGlobalCanvasFilter() {
     const filters = [
-        `blur(${(1 + random() * 2)*d}px)`, // 1px-3px 模糊
-        `contrast(${100 + random() * 100*d}%) brightness(${100 + random() * 50*d}%)`, // 更大對比和亮度變化
-        `saturate(${100 + random() * 100*d}%) hue-rotate(${random() * 360*d}deg)`, // 更大飽和和色相旋轉
+        `blur(${(0.3 + random() * 1.2)*d}px)`, // 1px-3px 模糊
+        `contrast(${100 + random() * 45*d}%) brightness(${100 + random() * 15*d}%)`, // 更大對比和亮度變化
+        `saturate(${100 + random() * 45*d}%) hue-rotate(${random() * 360*d}deg)`, // 更大飽和和色相旋轉
         `drop-shadow(${2*d}px ${2*d}px ${4*d}px rgba(0,0,0,${0.5*d}))`, // 更明顯的陰影
         // Original undefined SVG #wavy filter omitted; pixel wave remains.
         `grayscale(${(0.2 + random() * 0.5)*d})`, // 20%-70% 灰度化
@@ -215,7 +219,7 @@ function applyGlobalCanvasFilter() {
 
     // 隨機選擇 1 到 3 個濾鏡組合
     let appliedFilters = [];
-    const numFilters = 1 + Math.floor(random() * 3);
+    const numFilters = 1;
     for (let i = 0; i < numFilters; i++) {
         const randomIndex = Math.floor(random() * filters.length);
         appliedFilters.push(filters[randomIndex]);
@@ -242,32 +246,35 @@ function zip(entries){let offset=0,centralLength=0,local=[],central=[];const enc
 (function(){
 'use strict';
 const E=window.BopoEngine,$=id=>document.getElementById(id);
-let play,current,started,closed=false,rows=[],previousScreen='captchaScreen';
+let play,current,started,closed=false,rows=[],playCount=0;
+const PLAY_INTENSITY=60;
 function seed(){const a=new Uint32Array(2);crypto.getRandomValues(a);return 'KUEI-'+Array.from(a,n=>n.toString(16).padStart(8,'0')).join('');}
-function show(id){for(const name of ['captchaScreen','nextScreen','researchScreen'])$(name).classList.toggle('hidden',name!==id);}
-function playNew(clear=true){play=E.createChallenge({seed:seed()});render($('captchaCanvas'),play);$('captchaInput').value='';if(clear){$('messageBox').textContent='';$('messageBox').className='text-center text-lg font-medium';}}
-function verify(){const guess=E.normalize($('captchaInput').value);if(!guess){$('messageBox').textContent='請輸入文字。';return;}if(E.score(play.answer,guess).exact){$('messageBox').textContent='驗證成功！';$('messageBox').className='text-center text-lg font-semibold text-green-600';show('nextScreen');}else{$('messageBox').textContent='驗證失敗，請再試一次。';$('messageBox').className='text-center text-lg font-semibold text-red-600';playNew(false);}}
+function show(id){for(const name of ['captchaScreen','nextScreen'])$(name).classList.toggle('hidden',name!==id);}
+function playNew(clear=true){play=E.createChallenge({seed:seed(),intensity:PLAY_INTENSITY});$('playNumber').textContent=String(++playCount).padStart(3,'0');render($('captchaCanvas'),play);$('captchaInput').value='';if(clear){$('messageBox').textContent='';$('messageBox').className='text-center text-lg font-medium';}}
+function verify(){const guess=E.normalize($('captchaInput').value);if(!guess){$('messageBox').textContent='Enter the four symbols.';return;}if(E.score(play.answer,guess).exact){$('messageBox').textContent='Verification complete.';$('messageBox').className='text-center text-lg font-semibold text-green-600';show('nextScreen');}else{$('messageBox').textContent='Verification failed. Try a new specimen.';$('messageBox').className='text-center text-lg font-semibold text-red-600';playNew(false);}}
 function keyboard(container,input,script){const k=$(container);k.replaceChildren();for(const ch of [...E.ALPHABETS[script],'⌫','CLR']){const b=document.createElement('button');b.type='button';b.textContent=ch;b.setAttribute('aria-label',ch==='⌫'?'Backspace':ch==='CLR'?'Clear':ch);b.onclick=()=>{const f=$(input);if(f.disabled)return;if(ch==='⌫')f.value=Array.from(f.value).slice(0,-1).join('');else if(ch==='CLR')f.value='';else if(f.value.length<80)f.value+=ch;f.focus();};k.append(b);}}
 function enter(e,fn){if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();fn();}}
 $('refreshButton').onclick=()=>playNew();$('verifyButton').onclick=verify;$('captchaInput').onkeydown=e=>enter(e,verify);$('backButton').onclick=()=>{show('captchaScreen');playNew();};keyboard('playKeys','captchaInput','bopomofo');
-// Preserve original mouse parallax; touch and reduced-motion users get a static card.
-const motion=matchMedia('(prefers-reduced-motion: reduce)');
-function applyParallax(event){if(motion.matches||event.pointerType!=='mouse')return;const centerX=innerWidth/2,centerY=innerHeight/2,offsetX=(event.clientX-centerX)/centerX,offsetY=(event.clientY-centerY)/centerY;for(const id of ['captchaScreen','nextScreen'])$(id).style.transform=`rotateY(${offsetX*5}deg) rotateX(${-offsetY*5}deg) translateZ(50px)`;}
-document.body.addEventListener('pointermove',applyParallax);document.body.addEventListener('pointerleave',()=>{for(const id of ['captchaScreen','nextScreen'])$(id).style.transform='';});
 function researchNew(){try{current=E.createChallenge({seed:$('seedInput').value,script:$('scriptSelect').value,intensity:Number($('intensity').value),length:4});}catch(e){$('researchStatus').textContent=e.message;return;}render($('researchCanvas'),current);started=performance.now();closed=false;$('challengeId').textContent=current.id+' · '+current.script+' · D'+current.intensity;$('researchGuess').value='';$('modelName').value='';$('modelGuess').value='';$('modelNone').checked=false;for(const id of ['researchGuess','modelName','modelGuess','modelNone','recordTrial','skipTrial'])$(id).disabled=false;$('researchStatus').textContent='';keyboard('researchKeys','researchGuess',current.script);}
-function enterResearch(){previousScreen=$('nextScreen').classList.contains('hidden')?'captchaScreen':'nextScreen';show('researchScreen');if(!current)researchNew();}
-document.querySelectorAll('[data-research]').forEach(b=>b.onclick=enterResearch);$('exitResearch').onclick=()=>show(previousScreen);
+const pages={experience:'experiencePage',laboratory:'researchScreen',methodology:'methodologyPage',about:'aboutPage'};
+function navigate(){const key=location.hash.slice(1);const selected=Object.hasOwn(pages,key)?key:'experience';for(const [name,id] of Object.entries(pages))$(id).classList.toggle('hidden',name!==selected);document.querySelectorAll('[data-page]').forEach(a=>{if(a.dataset.page===selected)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});if(selected==='laboratory'&&!current)researchNew();if(selected==='methodology'&&!anatomyReady)initAnatomy();window.scrollTo(0,0);}
+window.addEventListener('hashchange',navigate);document.querySelectorAll('[data-research]').forEach(b=>b.onclick=()=>{location.hash='laboratory';});
+const anatomyDefaults={geometry:60,background:60,foreground:60,wave:60,blur:60,color:60,filter:60};
+let anatomyReady=false,anatomySeed='ANATOMY-001',anatomyParams={...anatomyDefaults};
+const anatomyNames={geometry:'Geometry / rotation & shear',background:'Background interference',foreground:'Foreground interference',wave:'Pixel displacement',blur:'Glyph blur',color:'Color variation',filter:'Final filter'};
+function initAnatomy(){anatomyReady=true;const names=['Original glyphs','Background interference','Geometric glyphs + background','Foreground interference','Pixel displacement','Final rendering'];for(const [i,name] of names.entries()){const fig=document.createElement('figure'),c=document.createElement('canvas'),caption=document.createElement('figcaption');c.id='anatomyStage'+i;c.width=300;c.height=100;c.setAttribute('role','img');c.setAttribute('aria-label',name);caption.textContent=String(i+1).padStart(2,'0')+' / '+name;fig.append(c,caption);$('anatomyStages').append(fig);}for(const [key,name] of Object.entries(anatomyNames)){const label=document.createElement('label'),o=document.createElement('output'),r=document.createElement('input');label.className='range-label';label.htmlFor='anatomy-'+key;label.append(name,o);o.id='anatomy-out-'+key;r.id=label.htmlFor;r.type='range';r.min='0';r.max='100';r.value=anatomyParams[key];r.oninput=()=>{anatomyParams[key]=Number(r.value);updateAnatomy();};$('anatomyControls').append(label,r);}$('anatomyReset').onclick=()=>{anatomyParams={...anatomyDefaults};for(const key of Object.keys(anatomyParams))$('anatomy-'+key).value=anatomyParams[key];updateAnatomy();};$('anatomyNew').onclick=()=>{anatomySeed='ANATOMY-'+seed();updateAnatomy();};updateAnatomy();}
+function updateAnatomy(){for(const [key,v] of Object.entries(anatomyParams))$('anatomy-out-'+key).textContent=v+'%';const base=E.createChallenge({seed:anatomySeed,script:'bopomofo',intensity:0});render($('anatomyStage0'),base);const scratch=document.createElement('canvas');render(scratch,{...base,intensity:60,parameters:anatomyParams,capture:(i,source)=>{const c=$('anatomyStage'+i),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(source,0,0);}});}
 $('intensity').oninput=()=>{$('intensityValue').textContent=$('intensity').value+'%';};$('applyResearch').onclick=researchNew;$('newSeed').onclick=()=>{$('seedInput').value=seed();researchNew();};$('scriptSelect').onchange=researchNew;$('modelNone').onchange=()=>{$('modelGuess').disabled=$('modelNone').checked;};
-function record(skip){if(closed)return;const human=$('researchGuess').value,modelName=$('modelName').value.trim(),model=$('modelGuess').value,none=$('modelNone').checked;if(!skip&&!E.normalize(human)){$('researchStatus').textContent='請輸入人類辨識結果，或選擇跳過。 Enter a response or skip.';return;}const hasModel=Boolean(modelName||E.normalize(model)||none);if(hasModel&&(!modelName||(!none&&!E.normalize(model)))){$('researchStatus').textContent='請填寫模型版本與輸出，或勾選無法辨識。 Enter model/version and result.';return;}const row={version:current.version,challengeId:current.id,seed:current.seed,script:current.script,intensity:current.intensity,length:current.length,answer:current.answer,humanGuess:skip?'':human,humanSkipped:skip,trialElapsedMs:Math.round(performance.now()-started),modelName:hasModel?modelName:'',modelGuess:hasModel&&!none?model:'',modelNoTranscription:hasModel?none:''};if(!skip){const s=E.score(current.answer,human);row.humanExact=s.exact;row.humanCER=s.cer;}if(hasModel){const s=E.score(current.answer,none?'':model);row.modelExact=s.exact;row.modelCER=s.cer;}rows.push(row);closed=true;for(const id of ['researchGuess','modelName','modelGuess','modelNone','recordTrial','skipTrial'])$(id).disabled=true;for(const b of $('researchKeys').children)b.disabled=true;$('researchStatus').textContent=`答案 / Answer: ${current.answer} · ${skip?'Skipped':row.humanExact?'Correct':'Mismatch'}${hasModel?' · Model: '+(row.modelExact?'Correct':'Mismatch'):''}`;results();}
+function record(skip){if(closed)return;const human=$('researchGuess').value,modelName=$('modelName').value.trim(),model=$('modelGuess').value,none=$('modelNone').checked;if(!skip&&!E.normalize(human)){$('researchStatus').textContent='Enter a human response or skip.';return;}const hasModel=Boolean(modelName||E.normalize(model)||none);if(hasModel&&(!modelName||(!none&&!E.normalize(model)))){$('researchStatus').textContent='Enter model/version and result, or select no transcription.';return;}const row={version:current.version,challengeId:current.id,seed:current.seed,script:current.script,intensity:current.intensity,length:current.length,answer:current.answer,humanGuess:skip?'':human,humanSkipped:skip,trialElapsedMs:Math.round(performance.now()-started),modelName:hasModel?modelName:'',modelGuess:hasModel&&!none?model:'',modelNoTranscription:hasModel?none:''};if(!skip){const s=E.score(current.answer,human);row.humanExact=s.exact;row.humanCER=s.cer;}if(hasModel){const s=E.score(current.answer,none?'':model);row.modelExact=s.exact;row.modelCER=s.cer;}rows.push(row);closed=true;for(const id of ['researchGuess','modelName','modelGuess','modelNone','recordTrial','skipTrial'])$(id).disabled=true;for(const b of $('researchKeys').children)b.disabled=true;$('researchStatus').textContent=`Answer: ${current.answer} · ${skip?'Skipped':row.humanExact?'Correct':'Mismatch'}${hasModel?' · Model: '+(row.modelExact?'Correct':'Mismatch'):''}`;results();}
 $('recordTrial').onclick=()=>record(false);$('skipTrial').onclick=()=>record(true);$('researchGuess').onkeydown=e=>enter(e,()=>record(false));
 const pct=n=>n==null?'—':Math.round(n*100)+'%',gap=n=>n==null?'—':(n>0?'+':'')+Math.round(n*100)+' pp';
 function results(){const gs=E.summarize(rows);const total=gs.reduce((a,g)=>{for(const k of ['humanN','humanExact','modelN','modelExact','pairedN','pairedHumanExact','pairedModelExact'])a[k]=(a[k]||0)+g[k];return a;},{});$('humanRate').textContent=pct(total.humanN?total.humanExact/total.humanN:null);$('machineRate').textContent=pct(total.modelN?total.modelExact/total.modelN:null);$('gapRate').textContent=gap(total.pairedN?(total.pairedHumanExact-total.pairedModelExact)/total.pairedN:null);const b=$('resultsBody');b.replaceChildren();for(const g of gs){const tr=b.insertRow();for(const v of [g.script,g.intensity+'%',pct(g.humanRate)+' (n='+g.humanN+')',pct(g.modelRate)+' (n='+g.modelN+')',gap(g.pairedGap)+' (n='+g.pairedN+')'])tr.insertCell().textContent=v;}$('exportCSV').disabled=!rows.length;$('clearCSV').disabled=!rows.length;}
 function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);}
 const fields=['version','challengeId','seed','script','intensity','length','answer','humanGuess','humanSkipped','humanExact','humanCER','trialElapsedMs','modelName','modelGuess','modelNoTranscription','modelExact','modelCER'];
-$('exportCSV').onclick=()=>download(new Blob(['\uFEFF',E.csv(rows,fields)],{type:'text/csv;charset=utf-8'}),'bopomofo-observations.csv');$('clearCSV').onclick=()=>{if(confirm('清除所有試驗紀錄？ Clear all observations?')){rows=[];results();researchNew();}};
+$('exportCSV').onclick=()=>download(new Blob(['\uFEFF',E.csv(rows,fields)],{type:'text/csv;charset=utf-8'}),'bopomofo-observations.csv');$('clearCSV').onclick=()=>{if(confirm('Clear all observations?')){rows=[];results();researchNew();}};
 function png(canvas){return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('PNG export failed')),'image/png'));}
 $('downloadPNG').onclick=async()=>{try{const name=current.id+'.png';download(await png($('researchCanvas')),name);}catch(e){$('researchStatus').textContent=e.message;}};
-$('dataset').onclick=async()=>{const s=$('datasetSeed').value.trim();if(!s||s.length>70){$('datasetStatus').textContent='Enter a seed of 1–70 characters.';return;}$('dataset').disabled=true;try{const specs=E.makeProtocol(s),entries=[],manifest=[],keys=[],enc=new TextEncoder(),cv=document.createElement('canvas');for(const [i,c] of specs.entries()){const id='S'+String(i+1).padStart(3,'0'),file='stimuli/'+id+'.png';render(cv,c);entries.push({name:file,data:new Uint8Array(await (await png(cv)).arrayBuffer())});manifest.push({stimulusId:id,file,script:c.script,intensity:c.intensity,length:c.length});keys.push({stimulusId:id,answer:c.answer,seed:c.seed,challengeId:c.id});$('datasetStatus').textContent=`${i+1} / ${specs.length}`;}entries.push({name:'manifest.csv',data:enc.encode(E.csv(manifest,['stimulusId','file','script','intensity','length']))},{name:'answer-key.csv',data:enc.encode(E.csv(keys,['stimulusId','answer','seed','challengeId']))},{name:'PROTOCOL.txt',data:enc.encode('Bopomofo CAPTCHA 2.0.1 / Pilot\n24 PNGs: 2 scripts × 4 intensities (0, 33, 66, 100) × 3 replicates.\nGive observers only PNGs; keep the key and seed separate. Record script familiarity, model/version, response and timing. Use the same PNGs across participants. This is an artistic research prototype, not a security test. No observations are fabricated.\n')});download(zip(entries),'bopomofo-pilot-dataset.zip');$('datasetStatus').textContent='24 PNGs + manifest + answer key + protocol.';}catch(e){$('datasetStatus').textContent='Export failed: '+e.message;}finally{$('dataset').disabled=false;}};
-function init(){playNew();results();}
+$('dataset').onclick=async()=>{const s=$('datasetSeed').value.trim();if(!s||s.length>70){$('datasetStatus').textContent='Enter a seed of 1–70 characters.';return;}$('dataset').disabled=true;try{const specs=E.makeProtocol(s),entries=[],manifest=[],keys=[],enc=new TextEncoder(),cv=document.createElement('canvas');for(const [i,c] of specs.entries()){const id='S'+String(i+1).padStart(3,'0'),file='stimuli/'+id+'.png';render(cv,c);entries.push({name:file,data:new Uint8Array(await (await png(cv)).arrayBuffer())});manifest.push({version:c.version,stimulusId:id,file,script:c.script,intensity:c.intensity,length:c.length});keys.push({stimulusId:id,answer:c.answer,seed:c.seed,challengeId:c.id});$('datasetStatus').textContent=`${i+1} / ${specs.length}`;}entries.push({name:'manifest.csv',data:enc.encode(E.csv(manifest,['version','stimulusId','file','script','intensity','length']))},{name:'answer-key.csv',data:enc.encode(E.csv(keys,['stimulusId','answer','seed','challengeId']))},{name:'PROTOCOL.txt',data:enc.encode('Bopomofo CAPTCHA 2.1.0 / Pilot\n24 PNGs: 2 scripts × 4 intensities (0, 33, 66, 100) × 3 replicates.\nGive observers only PNGs; keep the key and seed separate. Record script familiarity, model/version, response and timing. Use the same PNGs across participants. This is an artistic research prototype, not a security test. No observations are fabricated.\n')});download(zip(entries),'bopomofo-pilot-dataset.zip');$('datasetStatus').textContent='24 PNGs + manifest + answer key + protocol.';}catch(e){$('datasetStatus').textContent='Export failed: '+e.message;}finally{$('dataset').disabled=false;}};
+function init(){playNew();results();navigate();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
